@@ -179,12 +179,12 @@ var CONTEXT_RULES = [
   { id: "guaranteed_profit", points: 9, layer: "Ngữ cảnh",
     name: "Hứa lợi nhuận đảm bảo / nhân đôi tiền",
     detail: "Không khoản đầu tư hợp pháp nào cam kết lợi nhuận cố định cao. “Chắc thắng, không rủi ro” là dấu hiệu lừa đảo đầu tư.",
-    patterns: ["loi nhuan dam bao", "cam ket loi nhuan", "nhan doi so tien", "x2 tai khoan", "chac thang",
+    patterns: ["loi nhuan dam bao", "cam ket loi nhuan", "cam ket lai", "lai co dinh", "khong lo", "rut lai moi ngay", "nhan doi so tien", "x2 tai khoan", "chac thang",
       "khong co rui ro", "sinh loi", "lai 30%", "lai 15%", "thu nhap dam bao", "loi nhuan cao"] },
   { id: "upfront_fee", points: 8, layer: "Ngữ cảnh",
     name: "Yêu cầu đóng phí trước khi nhận tiền",
     detail: "Đóng phí hồ sơ/kích hoạt/rút tiền trước để nhận thưởng, giải ngân hay hoàn tiền là kịch bản lừa đảo kinh điển.",
-    patterns: ["dong phi truoc", "nop phi truoc", "phi ho so", "phi rut tien", "phi kich hoat",
+    patterns: ["dong phi truoc", "nop phi truoc", "chuyen khoan truoc", "dong truoc", "nop truoc", "phi ho so", "phi rut tien", "phi kich hoat",
       "dong phi de nhan", "nop them phi", "phi bao hiem khoan vay", "nap tien truoc", "phi van chuyen truoc",
       "phi dao tao"] },
   { id: "install_app", points: 8, layer: "Ngữ cảnh",
@@ -324,13 +324,19 @@ function analyzeRisk(input) {
           detail: "Cụm dấu hiệu này được bổ sung từ ca lừa đảo đã xác nhận và chuyên viên phê duyệt trong Bank Ops Console." });
       }
     });
-    /* Mô hình học máy: xác suất lừa đảo -> điểm, chỉ cộng khi xác suất cao (>80%),
-       trần ngữ cảnh chung 40 điểm để các lớp không cộng dồn vô hạn. */
+    /* Mô hình học máy: xác suất lừa đảo -> điểm theo thang liên tục.
+       Hiệu chỉnh 12/2026 sau kiểm thử tự nhập: trước đây mô hình chỉ cộng tối đa
+       10 điểm khi xác suất >80% nên tin lừa đảo rõ (xác suất 85-99%) vẫn xanh nếu
+       số tiền nhỏ/thụ hưởng quen. Nay xác suất là tín hiệu ngữ cảnh chính:
+       p=56% -> +20, p=74% -> +26, p=93% -> +32, p=99% -> +34; dưới 20% -> 0
+       (ca hợp lệ trong bộ kiểm thử có xác suất tối đa 14%). Trần ngữ cảnh
+       chung 56 điểm (nâng từ 40) để tin rất rõ đạt mức đỏ ngay cả khi số tiền nhỏ;
+       trọng số lớp giao dịch/hành vi giảm tương ứng để tổng thang không phình. */
     var mlP = mlScamProbability(input.message);
     var ctxSoFar = factors.filter(function(f){return f.layer.indexOf("Ngữ cảnh")===0;})
                           .reduce(function(s,f){return s+f.points;},0);
-    var mlRaw = mlP > 0.80 ? Math.round((mlP - 0.80) / 0.20 * 10) : 0;
-    var mlEff = Math.min(mlRaw, Math.max(0, 40 - ctxSoFar));
+    var mlRaw = mlP < 0.20 ? 0 : Math.round(34 * Math.pow((mlP - 0.20) / 0.80, 0.65));
+    var mlEff = Math.min(mlRaw, Math.max(0, 56 - ctxSoFar));
     factors.push({ name: "Mô hình phân loại: xác suất lừa đảo " + Math.round(mlP*100) + "%",
       layer: "Ngữ cảnh (học máy)", points: mlEff,
       detail: "Mô hình TF-IDF + Logistic Regression huấn luyện trên dữ liệu tổng hợp tự xây, suy luận ngay trong trình duyệt; chưa huấn luyện trên dữ liệu ngân hàng thật." });
@@ -340,7 +346,7 @@ function analyzeRisk(input) {
     var simRes = similarityToKnownCases(input.message);
     if (simRes.sim >= 0.30) {
       var simRaw = Math.min(26, Math.round((simRes.sim - 0.30) / 0.70 * 26));
-      var simEff = Math.min(simRaw, Math.max(0, 40 - contextPoints));
+      var simEff = Math.min(simRaw, Math.max(0, 56 - contextPoints));
       if (simEff > 0) factors.push({ name: "Giống ca “" + simRes.title + "” đã ghi nhận " + Math.round(simRes.sim*100) + "%",
         layer: "Ngữ cảnh (tương tự)", points: simEff,
         detail: "So khớp tương tự văn bản (TF-IDF/cosine) với kho ca lừa đảo đã ghi nhận — bắt cách viết khác từ nhưng cùng cấu trúc thao túng." });
@@ -352,15 +358,15 @@ function analyzeRisk(input) {
     factors.push({ name: "Thụ hưởng quen thuộc, đã lưu sẵn", layer: "Giao dịch", points: 0,
       detail: "Người nhận nằm trong danh bạ thụ hưởng và có lịch sử giao dịch bình thường — không cộng điểm rủi ro." });
   } else {
-    factors.push({ name: "Thụ hưởng mới, chưa từng giao dịch", layer: "Giao dịch", points: 11,
+    factors.push({ name: "Thụ hưởng mới, chưa từng giao dịch", layer: "Giao dịch", points: 5,
       detail: "Lần đầu chuyển tiền tới tài khoản này; chưa có lịch sử để đối chiếu hành vi." });
   }
 
   var amountPoints = 0, amountDetail = "";
-  if (amount >= 50000000)      { amountPoints = 13; amountDetail = "Số tiền rất lớn so với giao dịch thường lệ của bạn (trung vị giả lập ~3 triệu/lần) và vượt ngưỡng xác thực sinh trắc học 10 triệu/lần."; }
-  else if (amount >= 20000000) { amountPoints = 8;  amountDetail = "Số tiền lớn bất thường so với lịch sử giao dịch thường lệ của bạn."; }
-  else if (amount >= 10000000) { amountPoints = 6;  amountDetail = "Số tiền vượt ngưỡng 10 triệu/lần — mức ngân hàng yêu cầu xác thực tăng cường."; }
-  else if (amount >= 5000000)  { amountPoints = 3;  amountDetail = "Số tiền cao hơn mức giao dịch thường ngày của bạn."; }
+  if (amount >= 50000000)      { amountPoints = 9; amountDetail = "Số tiền rất lớn so với giao dịch thường lệ của bạn (trung vị giả lập ~3 triệu/lần) và vượt ngưỡng xác thực sinh trắc học 10 triệu/lần."; }
+  else if (amount >= 20000000) { amountPoints = 6;  amountDetail = "Số tiền lớn bất thường so với lịch sử giao dịch thường lệ của bạn."; }
+  else if (amount >= 10000000) { amountPoints = 4;  amountDetail = "Số tiền vượt ngưỡng 10 triệu/lần — mức ngân hàng yêu cầu xác thực tăng cường."; }
+  else if (amount >= 5000000)  { amountPoints = 2;  amountDetail = "Số tiền cao hơn mức giao dịch thường ngày của bạn."; }
   else                         { amountPoints = 0;  amountDetail = "Số tiền nằm trong ngưỡng giao dịch thường lệ của bạn — không cộng điểm rủi ro."; }
   factors.push({ name: "Số tiền " + formatVND(amount), detail: amountDetail, layer: "Giao dịch", points: amountPoints });
 
@@ -368,7 +374,7 @@ function analyzeRisk(input) {
     "phi ho so", "lam nhiem vu", "nap tien dau tu", "dong phi", "nhan thuong", "phi kich hoat"]
     .some(function (p) { return content.indexOf(p) !== -1; });
   if (suspiciousContent) {
-    factors.push({ name: "Nội dung chuyển khoản đáng ngờ", layer: "Giao dịch", points: 7,
+    factors.push({ name: "Nội dung chuyển khoản đáng ngờ", layer: "Giao dịch", points: 5,
       detail: "Nội dung nhắc tới “xác minh / tài khoản an toàn / điều tra” — mẫu nội dung kẻ lừa đảo thường hướng dẫn nạn nhân ghi." });
   }
 
@@ -376,18 +382,18 @@ function analyzeRisk(input) {
     "tong dai", "trung thuong", "dau tu loi nhuan"]
     .some(function (p) { return name.indexOf(p) !== -1; });
   if (nameMismatch) {
-    factors.push({ name: "Tên thụ hưởng không khớp mục đích", layer: "Giao dịch", points: 7,
+    factors.push({ name: "Tên thụ hưởng không khớp mục đích", layer: "Giao dịch", points: 5,
       detail: "Tên người nhận mang danh nghĩa cơ quan/“tài khoản an toàn” nhưng lại là tài khoản cá nhân — cơ quan nhà nước không nhận tiền kiểu này." });
   }
 
   /* Lớp 3 — Hành vi */
   if (input.strangerContact) {
-    factors.push({ name: "Chuyển tiền ngay sau khi người lạ liên hệ", layer: "Hành vi", points: 6,
+    factors.push({ name: "Chuyển tiền ngay sau khi người lạ liên hệ", layer: "Hành vi", points: 4,
       detail: "Giao dịch diễn ra ngay sau cuộc gọi/tin nhắn từ số lạ yêu cầu chuyển tiền — đúng kịch bản thao túng tâm lý." });
   }
   var acctDigits = String(input.account || "").replace(/\D/g, "");
   if (acctDigits.length >= 8 && String(input.message || "").replace(/\D/g, "").indexOf(acctDigits) !== -1) {
-    factors.push({ name: "Số tài khoản được sao chép từ tin nhắn lạ", layer: "Hành vi", points: 6,
+    factors.push({ name: "Số tài khoản được sao chép từ tin nhắn lạ", layer: "Hành vi", points: 4,
       detail: "Số tài khoản thụ hưởng xuất hiện nguyên văn trong tin nhắn đáng ngờ bạn cung cấp." });
   }
 
