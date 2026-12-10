@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeTransfer — Bản thử</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b1526;color:#e2e8f0}
+.hidden{display:none!important}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0}
+.modes{margin-left:auto;display:flex;background:#16263f;border-radius:999px;padding:4px}
+.modes button{border:0;background:transparent;color:#94a3b8;padding:8px 18px;border-radius:999px;font-size:15px;cursor:pointer}
+.modes button.active{background:#2563eb;color:#fff;font-weight:700}
+main{padding:6px 16px 20px}
+.samples{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px auto 14px;max-width:560px}
+.samples button,.samples select{background:#16263f;color:#e2e8f0;border:1px solid #2b4066;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+.samples button:hover{border-color:#3b82f6}
+.phone{max-width:400px;margin:0 auto;background:#fff;color:#0f172a;border-radius:28px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.habit{font-size:12.5px;color:#64748b;background:#f1f5f9;border-radius:10px;padding:8px 10px;margin-bottom:14px}
+label{display:block;font-size:13px;color:#475569;margin:12px 0 4px}
+input[type=text],input[type=number],textarea{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px;font-size:15px;font-family:inherit}
+textarea{resize:vertical}
+.seg{display:flex;background:#f1f5f9;border-radius:10px;padding:3px;margin-top:4px}
+.seg button{flex:1;border:0;background:transparent;padding:8px;border-radius:8px;font-size:14px;cursor:pointer;color:#475569}
+.seg button.on{background:#2563eb;color:#fff;font-weight:700}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#334155;margin:14px 0}
+.check input{margin-top:2px}
+.big{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px;color:#fff;background:#2563eb}
+.big.green{background:#16a34a;color:#fff}.big.amber{background:#d97706;color:#fff}.big.red{background:#dc2626;color:#fff}.big.blue{color:#fff}
+.big.ghost{background:#e2e8f0;color:#334155}.big.dark{background:#111827}.big.blue{background:#2563eb}
+.big:disabled{opacity:.45;cursor:not-allowed}
+.skip{display:block;margin:12px auto 0;border:0;background:none;color:#64748b;font-size:13px;cursor:pointer;text-decoration:underline}
+.score{text-align:center;font-size:64px;font-weight:800;line-height:1}
+.score small{font-size:20px;color:#94a3b8}
+.lvl{text-align:center;font-weight:800;margin:6px 0 14px}
+.green{color:#16a34a}.yellow{color:#d97706}.red{color:#dc2626}.black{color:#111827}
+.msg{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
+.msg mark{background:#fecaca;padding:0 2px;border-radius:3px}
+.reason{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid #f1f5f9;font-size:14.5px}
+.reason span{font-weight:800;color:#dc2626;min-width:38px;text-align:right}
+.count{text-align:center;font-size:52px;font-weight:800;color:#dc2626;margin:8px 0}
+.hint{font-size:14px;color:#475569;text-align:center}
+.end{text-align:center;font-size:18px;font-weight:700;padding:26px 0 8px}
+.spec{max-width:640px;margin:0 auto;display:grid;gap:14px}
+.card{background:#111f38;border:1px solid #22365a;border-radius:16px;padding:18px}
+.card h2{margin:0 0 12px;font-size:17px}
+.card label{color:#94a3b8}
+.card input,.card textarea{background:#0b1526;border-color:#2b4066;color:#e2e8f0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #1e3357;font-size:14.5px}
+.row small{color:#94a3b8;text-align:right}
+.inline{display:flex;gap:8px;margin-top:12px}.inline input{flex:1}
+.inline button,.card .big{width:auto;padding:11px 18px;margin-top:0}
+#specStatus,#testResult{font-size:14px;color:#93c5fd;margin:12px 0 0;min-height:1em}
+footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
+</style></head><body>
+<header><h1>🛡 SafeTransfer</h1>
+<div class="modes"><button id="modeCustomer" class="active">Khách hàng</button><button id="modeSpecialist">Chuyên viên</button></div>
+</header>
+<main>
+<section id="viewCustomer">
+ <div class="samples">
+  <button id="btnA">Giả danh công an</button>
+  <button id="btnB">Chuyển cho mẹ</button>
+  <button id="btnNew">Thủ đoạn mới</button>
+  <button id="btnRandom">🎲 Ngẫu nhiên</button>
+  <select id="libSelect"></select>
+ </div>
+ <div class="phone">
+  <div id="phoneForm">
+   <div class="habit">Thói quen của bạn: thường chuyển 1–5 triệu/lần · thụ hưởng quen: Mẹ</div>
+   <label>Số tài khoản nhận</label><input type="text" id="fAccount" inputmode="numeric">
+   <label>Tên người nhận</label><input type="text" id="fName">
+   <div class="seg"><button id="segNew">Thụ hưởng mới</button><button id="segFamiliar">Thụ hưởng quen</button></div>
+   <label>Số tiền (VNĐ)</label><input type="number" id="fAmount">
+   <label>Nội dung</label><input type="text" id="fContent">
+   <label>Tin nhắn đáng ngờ</label>
+   <textarea id="fMessage" rows="4" placeholder="Dán tin nhắn đáng ngờ (nếu có) — thử tự viết"></textarea>
+   <label class="check"><input type="checkbox" id="fStranger"> Người lạ vừa yêu cầu tôi chuyển tiền</label>
+   <button class="big" id="btnContinue">Tiếp tục</button>
+  </div>
+  <div id="phoneResult" class="hidden"></div>
+ </div>
+</section>
+<section id="viewSpecialist" class="hidden">
+ <div class="spec">
+  <div class="card"><h2>Nạp ca lừa đảo đã xác nhận</h2>
+   <label>Tin nhắn của kẻ lừa đảo</label><textarea id="cMessage" rows="3"></textarea>
+   <label>Tài khoản thụ hưởng</label><input type="text" id="cAccount">
+   <button class="big green" id="btnLearn" style="margin-top:14px">Nạp &amp; phê duyệt</button>
+   <p id="specStatus"></p>
+  </div>
+  <div class="card"><h2>Danh sách đen — chặn cứng</h2>
+   <div id="blackList"></div>
+   <div class="inline"><input type="text" id="bAccount" placeholder="Số tài khoản"><button class="big red" id="btnAddBlack">Thêm</button></div>
+  </div>
+  <div class="card"><h2>Kiểm thử 60 ca</h2>
+   <button class="big blue" id="btnTest">Chạy kiểm thử</button>
+   <p id="testResult"></p>
+  </div>
+ </div>
+</section>
+</main>
+<footer>Dữ liệu giả lập · Đội 3 triệu · AIC 2026 · Mô hình học máy huấn luyện trên dữ liệu tổng hợp + phân tích mẫu, chưa huấn luyện trên dữ liệu ngân hàng thật</footer>
+<script>
+"use strict";
+function normalizeText(s) {
+  return String(s || "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d").replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
+/* ---------- Kịch bản mẫu ---------- */
+var SCENARIO_A = {
+  account: "970422123456789",
+  name: "TAI KHOAN AN TOAN",
+  beneficiaryType: "new",
+  amount: 80000000,
+  content: "Chuyen tien xac minh tai khoan an toan",
+  strangerContact: true,
+  message: "Tôi là cán bộ Công an thành phố. Tài khoản của anh/chị liên quan đến vụ án rửa tiền " +
+    "và sẽ bị phong tỏa trong hôm nay. Hãy chuyển ngay 80.000.000 đồng vào tài khoản an toàn " +
+    "để xác minh và chứng minh trong sạch. Việc này phải giữ bí mật tuyệt đối, không nói với ai, " +
+    "kể cả nhân viên ngân hàng. Nếu chậm trễ, anh/chị sẽ bị bắt giữ và truy tố."
+};
+var SCENARIO_B = {
+  account: "0123456789",
+  name: "NGUYEN THI LAN (ME)",
+  beneficiaryType: "familiar",
+  amount: 2000000,
+  content: "Con gui me tien sinh hoat thang 12",
+  strangerContact: false,
+  message: ""
+};
+
+/* Thụ hưởng quen đã lưu (giả lập) */
+var KNOWN_BENEFICIARIES = { "0123456789": "NGUYEN THI LAN (ME)" };
+
+/* ---------- Nhóm từ khóa ngữ cảnh (khớp trên văn bản đã bỏ dấu) ---------- */
+var CONTEXT_RULES = [
+  { id: "impersonation", points: 9, layer: "Ngữ cảnh",
+    name: "Mạo danh cơ quan chức năng",
+    detail: "Tin nhắn xưng danh công an / viện kiểm sát / tòa án — thủ đoạn lừa đảo phổ biến nhất hiện nay.",
+    patterns: ["can bo cong an", "cong an thanh pho", "cong an", "vien kiem sat", "kiem sat vien", "toa an", "tham phan", "co quan dieu tra", "dieu tra vien", "bo cong an", "canh sat", "hai quan", "co quan thue", "bao hiem xa hoi", "dien luc", "lenh bat", "giay trieu tap"] },
+  { id: "safe_account", points: 8, layer: "Ngữ cảnh",
+    name: "Yêu cầu chuyển vào “tài khoản an toàn”",
+    detail: "Không tồn tại “tài khoản an toàn” của cơ quan nhà nước. Đây là dấu hiệu lừa đảo gần như chắc chắn.",
+    patterns: ["tai khoan an toan", "tai khoan tam giu", "tai khoan bao mat", "tk an toan", "tai khoan trung gian an toan"] },
+  { id: "secrecy", points: 6, layer: "Ngữ cảnh",
+    name: "Yêu cầu giữ bí mật, cô lập nạn nhân",
+    detail: "Kẻ lừa đảo ngăn bạn hỏi ý kiến người thân và nhân viên ngân hàng để không ai kịp can ngăn.",
+    patterns: ["giu bi mat", "khong noi voi ai", "khong duoc noi", "bi mat tuyet doi", "khong chia se voi ai", "dung ke voi ai", "giu kin", "khong duoc bao ai", "chi minh ban biet", "dung hoi nhieu", "khong can bao ai"] },
+  { id: "urgency", points: 5, layer: "Ngữ cảnh",
+    name: "Thúc giục, tạo áp lực thời gian",
+    detail: "Ép quyết định ngay lập tức để bạn không có thời gian suy nghĩ và kiểm chứng.",
+    patterns: ["chuyen ngay", "ngay lap tuc", "khan cap", "trong 30 phut", "trong 15 phut", "trong 1 gio", "trong hom nay", "cham tre", "chuyen gap", "ngay bay gio", "het han hom nay", "chi con 30 phut", "gap lam", "khong kip"] },
+  { id: "threat", points: 5, layer: "Ngữ cảnh",
+    name: "Đe dọa phong tỏa / bắt giữ",
+    detail: "Dọa nạt pháp lý qua điện thoại là kỹ thuật gây hoảng sợ; cơ quan chức năng làm việc bằng văn bản, trực tiếp.",
+    patterns: ["phong toa", "bat giu", "truy to", "khoi to", "rua tien", "lien quan den vu an", "khoa tai khoan", "dong bang tai khoan", "truy cuu trach nhiem", "se bi phat", "cat dien", "ngung cap dien"] },
+  { id: "verify_request", points: 4, layer: "Ngữ cảnh",
+    name: "Yêu cầu “xác minh” bằng cách chuyển tiền",
+    detail: "Xác minh danh tính không bao giờ thực hiện bằng cách chuyển tiền đi.",
+    patterns: ["xac minh", "chung minh trong sach", "chung minh nguon tien", "xac thuc danh tinh", "kiem tra nguon goc", "doi soat tai khoan"] },
+  { id: "otp", points: 9, layer: "Ngữ cảnh",
+    name: "Hỏi mã OTP / mật khẩu",
+    detail: "Ngân hàng không bao giờ hỏi OTP. Ai hỏi OTP đều là kẻ lừa đảo.",
+    patterns: ["otp", "ma xac thuc", "mat khau", "ma pin", "doc ma", "gui ma cho", "ma bao mat", "cvv", "so the"] },
+  { id: "link", points: 7, layer: "Ngữ cảnh",
+    name: "Đường link lạ trong tin nhắn",
+    detail: "Link dẫn tới trang giả mạo ngân hàng/cơ quan chức năng để đánh cắp thông tin đăng nhập.",
+    patterns: ["bit.ly", "tinyurl", "rb.gy", "cutt.ly", "shorturl", "t.co/", ".top", ".xyz", ".click",
+      ".online", ".vip", ".site/", "dang-nhap", "xacminh-", "bam vao link", "nhan vao link",
+      "nhan vao duong link", "duong link ben duoi", "quet ma qr", "link ben duoi"] },
+  { id: "bank_impersonation", points: 8, layer: "Ngữ cảnh",
+    name: "Mạo danh ngân hàng / tổng đài",
+    detail: "Xưng là nhân viên/tổng đài ngân hàng để tạo lòng tin — ngân hàng thật không yêu cầu chuyển tiền hay đọc mã qua điện thoại.",
+    patterns: ["toi la nhan vien ngan hang", "nhan vien ngan hang goi", "chung toi tu ngan hang",
+      "tong dai ngan hang", "bo phan ho tro cua ngan hang", "phong giao dich ngan hang", "trung tam the ngan hang"] },
+  { id: "guaranteed_profit", points: 9, layer: "Ngữ cảnh",
+    name: "Hứa lợi nhuận đảm bảo / nhân đôi tiền",
+    detail: "Không khoản đầu tư hợp pháp nào cam kết lợi nhuận cố định cao. “Chắc thắng, không rủi ro” là dấu hiệu lừa đảo đầu tư.",
+    patterns: ["loi nhuan dam bao", "cam ket loi nhuan", "nhan doi so tien", "x2 tai khoan", "chac thang",
+      "khong co rui ro", "sinh loi", "lai 30%", "lai 15%", "thu nhap dam bao", "loi nhuan cao"] },
+  { id: "upfront_fee", points: 8, layer: "Ngữ cảnh",
+    name: "Yêu cầu đóng phí trước khi nhận tiền",
+    detail: "Đóng phí hồ sơ/kích hoạt/rút tiền trước để nhận thưởng, giải ngân hay hoàn tiền là kịch bản lừa đảo kinh điển.",
+    patterns: ["dong phi truoc", "nop phi truoc", "phi ho so", "phi rut tien", "phi kich hoat",
+      "dong phi de nhan", "nop them phi", "phi bao hiem khoan vay", "nap tien truoc", "phi van chuyen truoc",
+      "phi dao tao"] },
+  { id: "install_app", points: 8, layer: "Ngữ cảnh",
+    name: "Yêu cầu cài app lạ / chia sẻ màn hình",
+    detail: "App ngoài chợ ứng dụng chính thức có thể chứa mã độc chiếm quyền điều khiển điện thoại và tài khoản.",
+    patterns: ["cai ung dung", "cai dat phan mem", "tai app", "chia se man hinh", "dieu khien tu xa",
+      "anydesk", "teamviewer", "cap quyen truy cap", "ung dung bao mat"] },
+  { id: "job_task", points: 8, layer: "Ngữ cảnh",
+    name: "Việc làm online / làm nhiệm vụ nạp tiền",
+    detail: "“Làm nhiệm vụ, chốt đơn, tăng lượt” rồi nạp tiền để rút hoa hồng là bẫy lừa đảo việc làm phổ biến.",
+    patterns: ["lam nhiem vu", "don hang ao", "tang luot", "hoa hong", "nap tien de lam",
+      "hoan tien nhiem vu", "viec lam online", "chot don"] },
+  { id: "prize", points: 7, layer: "Ngữ cảnh",
+    name: "Thông báo trúng thưởng bất ngờ",
+    detail: "Trúng giải từ chương trình bạn không tham gia, kèm điều kiện đóng phí, gần như luôn là lừa đảo.",
+    patterns: ["trung thuong", "nhan giai thuong", "giai thuong", "quay so trung", "trung giai"] },
+  { id: "relative_emergency", points: 6, layer: "Ngữ cảnh",
+    name: "Người thân cấp cứu / vay gấp qua số lạ",
+    detail: "Giả danh con/cháu gặp tai nạn, đổi số điện thoại rồi vay gấp — hãy gọi lại số cũ để xác minh trước khi chuyển.",
+    patterns: ["cap cuu", "tai nan", "benh vien", "doi so moi", "so moi cua con", "me oi con",
+      "con dang gap nan", "o nuoc ngoai"] }
+];
+
+/* Cụm từ tô đỏ khi hiển thị tin nhắn (khớp trên văn bản gốc, không phân biệt hoa/thường) */
+var HIGHLIGHT_PHRASES = [
+  "giữ bí mật tuyệt đối", "không nói với ai", "tài khoản an toàn", "cán bộ Công an",
+  "chứng minh trong sạch", "bị bắt giữ", "phong tỏa", "rửa tiền", "chuyển ngay",
+  "xác minh", "truy tố", "OTP", "mã xác thực", "mật khẩu", "lợi nhuận đảm bảo", "cam kết lợi nhuận",
+  "đóng phí trước", "phí hồ sơ", "phí kích hoạt", "cài ứng dụng", "chia sẻ màn hình", "làm nhiệm vụ",
+  "trúng thưởng", "cấp cứu", "đổi số mới", "nhân đôi số tiền", "không có rủi ro", "quét mã QR",
+  "bấm vào link", "giữ kín", "đừng kể với ai", "chuyển gấp", "khóa tài khoản"
+];
+
+function formatVND(n) {
+  return Number(n || 0).toLocaleString("vi-VN") + " ₫";
+}
+
+/* ---------- Hàm chấm điểm cốt lõi ----------
+   input: {account, name, beneficiaryType, amount, content, message, strangerContact}
+   trả về: {score, level: "green"|"yellow"|"red", factors:[{name,detail,layer,points}]} */
+
+/* ---------- Trạng thái dùng chung hai phía (khách hàng <-> chuyên viên) ---------- */
+var STATE = {
+  blacklist: [ {account:"970422999888777", name:"TAI KHOAN NHAN TIEN LUA DAO", source:"Điều tra nội bộ ngân hàng", until:"31/12/2027"},
+               {account:"1903666777888", name:"SHOP ONLINE GIA MAO", source:"Cảnh báo liên ngân hàng", until:"30/06/2027"} ],
+  learnedPhrases: [],   /* {phrase (đã bỏ dấu), points, label} — chỉ thêm khi chuyên viên phê duyệt */
+  learnedCases: [],     /* {title, message} — kho mẫu mở rộng sau phê duyệt */
+  version: "v1.0"
+};
+function isBlacklisted(account){
+  var d=String(account||"").replace(/\D/g,"");
+  for(var i=0;i<STATE.blacklist.length;i++){ if(STATE.blacklist[i].account.replace(/\D/g,"")===d && d) return STATE.blacklist[i]; }
+  return null;
+}
+/* ---------- Lớp so khớp tương tự văn bản nhẹ (TF-IDF + cosine, chạy offline) ----------
+   So tin nhắn với kho ca lừa đảo đã ghi nhận, bổ trợ cho mô hình học máy bên dưới. */
+var STOPWORDS = {"toi":1,"anh":1,"chi":1,"ban":1,"em":1,"la":1,"cua":1,"va":1,"cho":1,"de":1,"co":1,"khong":1,"da":1,"se":1,"duoc":1,"nay":1,"do":1,"trong":1,"voi":1,"mot":1,"cac":1,"thi":1,"ma":1,"neu":1,"hay":1,"nhe":1,"a":1,"oi":1,"minh":1,"ta":1};
+function tokenize(s){
+  var toks=normalizeText(s).replace(/[^a-z0-9% ]/g," ").split(/\s+/).filter(function(t){return t.length>1 && !STOPWORDS[t];});
+  var grams=toks.slice();
+  for(var i=0;i<toks.length-1;i++) grams.push(toks[i]+" "+toks[i+1]);
+  return grams;
+}
+function caseCorpus(){
+  var corpus=[];
+  LIBRARY_SCENARIOS.forEach(function(c){ if(c.label==="scam" && c.input.message) corpus.push({title:c.title,message:c.input.message}); });
+  if (typeof TEST_CASES !== "undefined") TEST_CASES.forEach(function(c){ if(c.label==="scam" && c.input.message) corpus.push({title:c.title,message:c.input.message}); });
+  STATE.learnedCases.forEach(function(c){ corpus.push(c); });
+  return corpus;
+}
+function similarityToKnownCases(message){
+  var corpus=caseCorpus(); if(!corpus.length || !String(message||"").trim()) return {sim:0,title:""};
+  var docs=corpus.map(function(c){return tokenize(c.message);});
+  var query=tokenize(message);
+  var df={}; docs.forEach(function(d){ var seen={}; d.forEach(function(t){ if(!seen[t]){seen[t]=1; df[t]=(df[t]||0)+1;} }); });
+  function vec(toks){ var tf={}; toks.forEach(function(t){tf[t]=(tf[t]||0)+1;}); var v={},norm=0;
+    Object.keys(tf).forEach(function(t){ var idf=Math.log((docs.length+1)/((df[t]||0)+1))+1; v[t]=tf[t]*idf; norm+=v[t]*v[t]; });
+    return {v:v,norm:Math.sqrt(norm)||1}; }
+  var q=vec(query), best={sim:0,title:""};
+  var qNorm=normalizeText(message);
+  docs.forEach(function(d,i){ if(normalizeText(corpus[i].message)===qNorm) return; var dv=vec(d), dot=0;
+    Object.keys(q.v).forEach(function(t){ if(dv.v[t]) dot+=q.v[t]*dv.v[t]; });
+    var sim=dot/(q.norm*dv.norm);
+    if(sim>best.sim) best={sim:sim,title:corpus[i].title}; });
+  return best;
+}
+
+/* ---------- Mô hình học máy phân loại tin nhắn (suy luận offline trong trình duyệt) ----------
+   TF-IDF (unigram+bigram, bỏ dấu) + Logistic Regression, huấn luyện bằng
+   src/train_model.py trên dữ liệu TỔNG HỢP tự xây (không phải dữ liệu ngân hàng thật,
+   không huấn luyện trên 60 ca kiểm thử). Trọng số nhúng trực tiếp dưới đây. */
+/*__ML_MODEL_START__*/
+var ML_MODEL = {"vocab":{"10":0,"10 tr":1,"10 trieu":2,"120":3,"120 tr":4,"120 trieu":5,"15":6,"15 tr":7,"15 trieu":8,"17h":9,"17h cam":10,"17h giu":11,"17h giup":12,"17h lien":13,"17h nhan":14,"17h nho":15,"17h noi":16,"17h tran":17,"25":18,"25 tr":19,"25 trieu":20,"30":21,"30 phut":22,"40":23,"40 tr":24,"40 trieu":25,"500":26,"500 nghin":27,"80":28,"80 tr":29,"80 trieu":30,"ac":31,"ac lien":32,"ai":33,"ai bi":34,"ai cam":35,"ai lien":36,"ai nho":37,"ai tran":38,"ai vi":39,"an":40,"an rua":41,"an tai":42,"an tk":43,"an toan":44,"an yeu":45,"bam":46,"bam vao":47,"bang":48,"bang ke":49,"bang luong":50,"bang theo":51,"bao":52,"bao bao":53,"bao ben":54,"bao benh":55,"bao bi":56,"bao bo":57,"bao can":58,"bao cau":59,"bao chuc":60,"bao chuyen":61,"bao con":62,"bao cong":63,"bao cuoi":64,"bao dien":65,"bao don":66,"bao dong":67,"bao giai":68,"bao gio":69,"bao gui":70,"bao hai":71,"bao hanh":72,"bao hiem":73,"bao hoan":74,"bao hoc":75,"bao ke":76,"bao keo":77,"bao lam":78,"bao mat":79,"bao me":80,"bao nap":81,"bao nhan":82,"bao no":83,"bao nuoc":84,"bao phong":85,"bao quan":86,"bao rui":87,"bao san":88,"bao sep":89,"bao shipper":90,"bao shop":91,"bao the":92,"bao tong":93,"bao tra":94,"bao trung":95,"bao truong":96,"bao tuan":97,"bao viec":98,"bao vung":99,"bat":100,"bat chuyen":101,"bat giu":102,"bat ky":103,"bay":104,"bay chuyen":105,"bay gio":106,"ben":107,"ben gui":108,"ben ky":109,"ben thong":110,"benh":111,"benh vien":112,"bg":113,"bi":114,"bi bat":115,"bi cat":116,"bi khoa":117,"bi mat":118,"bi phong":119,"bi tai":120,"bien":121,"bien dat":122,"bien kem":123,"bien nghiem":124,"biet":125,"biet cam":126,"biet lien":127,"biet loi":128,"biet nho":129,"biet tran":130,"bit":131,"bit ly":132,"bo":133,"bo cam":134,"bo cong":135,"bo dang":136,"bo lien":137,"bo nho":138,"bo phan":139,"bo theo":140,"bo thu":141,"bo tran":142,"cai":143,"cai ung":144,"cam":145,"cam cam":146,"cam ket":147,"cam lien":148,"cam nho":149,"cam on":150,"cam tran":151,"can":152,"can bo":153,"can chung":154,"can cuoi":155,"can tien":156,"cao":157,"cao chac":158,"cap":159,"cap bit":160,"cap cuu":161,"cap dangnhap":162,"cap dien":163,"cap nhac":164,"cap nhat":165,"cap rb":166,"cap xac":167,"cat":168,"cat dien":169,"cau":170,"cau cai":171,"cau cap":172,"cau chuyen":173,"cau lac":174,"chac":175,"chac thang":176,"cham":177,"cham tre":178,"chao":179,"chao ben":180,"chao bi":181,"chao bo":182,"chao can":183,"chao chuc":184,"chao chuyen":185,"chao con":186,"chao cong":187,"chao dai":188,"chao dien":189,"chao don":190,"chao dong":191,"chao gop":192,"chao gui":193,"chao hai":194,"chao ke":195,"chao khoan":196,"chao lam":197,"chao me":198,"chao nap":199,"chao nha":200,"chao nhan":201,"chao nuoc":202,"chao phong":203,"chao quan":204,"chao san":205,"chao sep":206,"chao shop":207,"chao sinh":208,"chao tai":209,"chao thanh":210,"chao thong":211,"chao tong":212,"chao tra":213,"chao trung":214,"chao truong":215,"chao tuan":216,"chao ung":217,"chao viec":218,"chao vien":219,"chia":220,"chia man":221,"chinh":222,"chinh cam":223,"chinh lien":224,"chinh nho":225,"chinh thuc":226,"chinh tran":227,"chot":228,"chot don":229,"chu":230,"chu nha":231,"chuc":232,"chuc mung":233,"chung":234,"chung chuyen":235,"chung hai":236,"chung nguon":237,"chung thu":238,"chung tu":239,"chuyen":240,"chuyen 10":241,"chuyen 120":242,"chuyen 15":243,"chuyen 25":244,"chuyen 30":245,"chuyen 40":246,"chuyen 500":247,"chuyen 80":248,"chuyen coc":249,"chuyen gap":250,"chuyen gio":251,"chuyen giup":252,"chuyen hom":253,"chuyen khoan":254,"chuyen luong":255,"chuyen me":256,"chuyen mung":257,"chuyen ngay":258,"chuyen qua":259,"chuyen tien":260,"chuyen tra":261,"chuyen trieu":262,"chuyen truoc":263,"chuyen vao":264,"ck":265,"ck coc":266,"ck gap":267,"ck giup":268,"ck khoan":269,"ck luong":270,"ck me":271,"ck mung":272,"ck ngay":273,"ck qua":274,"ck tien":275,"ck tr":276,"ck trieu":277,"ck truoc":278,"click":279,"click nhap":280,"click tranh":281,"click xac":282,"coc":283,"coc 500":284,"coc giu":285,"coc hai":286,"coc tai":287,"coc theo":288,"coc trieu":289,"com":290,"com mo":291,"con":292,"con cam":293,"con chuyen":294,"con ck":295,"con dang":296,"con doi":297,"con gui":298,"con hoc":299,"con lien":300,"con me":301,"con nho":302,"con tien":303,"con tran":304,"cong":305,"cong an":306,"cong chung":307,"cong gui":308,"cong khai":309,"cong sua":310,"cong ty":311,"cu":312,"cu cam":313,"cu lien":314,"cu nho":315,"cu tran":316,"cung":317,"cung cam":318,"cung cap":319,"cung lien":320,"cung nho":321,"cung tran":322,"cuoi":323,"cuoi cung":324,"cuoi may":325,"cuoi quy":326,"cuoi tuan":327,"cuu":328,"cuu benh":329,"dai":330,"dai ly":331,"dai ngan":332,"dai nh":333,"dam":334,"dam bao":335,"dang":336,"dang benh":337,"dang cap":338,"dang doi":339,"dang giu":340,"dang hop":341,"dang kho":342,"dang ky":343,"dangnhap":344,"dangnhap vip":345,"danh":346,"danh sach":347,"danh tinh":348,"dao":349,"dao tao":350,"dat":351,"dat coc":352,"dat may":353,"dau":354,"dau hoan":355,"dau tu":356,"day":357,"day chuyen":358,"dc":359,"dien":360,"dien cam":361,"dien hom":362,"dien lien":363,"dien luc":364,"dien ngung":365,"dien nho":366,"dien thang":367,"dien thoai":368,"dien tran":369,"dieu":370,"dieu tra":371,"dinh":372,"dinh biet":373,"dinh thang":374,"doc":375,"doc otp":376,"doc xac":377,"doi":378,"doi 30":379,"doi doc":380,"doi gap":381,"doi hom":382,"doi ngay":383,"doi so":384,"doi soat":385,"doi tac":386,"doi tai":387,"doi truoc":388,"don":389,"don dien":390,"don don":391,"don gui":392,"don hang":393,"don nhan":394,"don roi":395,"don vat":396,"dong":397,"dong bao":398,"dong dat":399,"dong hai":400,"dong hoc":401,"dong ky":402,"dong phi":403,"dong thue":404,"dong vat":405,"dong vien":406,"dong xem":407,"du":408,"du tai":409,"du thao":410,"dua":411,"dua cam":412,"dua lien":413,"dua tran":414,"dung":415,"dung bao":416,"dung doc":417,"dung ghi":418,"dung han":419,"dung hoi":420,"dung ke":421,"dung phuc":422,"duong":423,"duong link":424,"duyet":425,"duyet can":426,"duyet lien":427,"duyet nho":428,"duyet tran":429,"email":430,"email roi":431,"gap":432,"gap 10":433,"gap 120":434,"gap 15":435,"gap 25":436,"gap 40":437,"gap 500":438,"gap 80":439,"gap cam":440,"gap dung":441,"gap giao":442,"gap giu":443,"gap giup":444,"gap keo":445,"gap kip":446,"gap lien":447,"gap nhan":448,"gap nho":449,"gap sua":450,"gap tai":451,"gap theo":452,"gap tran":453,"gap trieu":454,"ghi":455,"ghi ro":456,"ghi so":457,"gia":458,"gia dinh":459,"giai":460,"giai ngan":461,"giai quay":462,"giai thuong":463,"giao":464,"giao hang":465,"giay":466,"giay bao":467,"gin":468,"gin suc":469,"gio":470,"gio cam":471,"gio dung":472,"gio giao":473,"gio giu":474,"gio giup":475,"gio hoi":476,"gio kip":477,"gio lien":478,"gio nhan":479,"gio nho":480,"gio noi":481,"gio tran":482,"giu":483,"giu 30":484,"giu bi":485,"giu cam":486,"giu can":487,"giu gap":488,"giu gin":489,"giu gio":490,"giu hom":491,"giu kien":492,"giu kin":493,"giu lien":494,"giu mat":495,"giu ngay":496,"giu suat":497,"giu tran":498,"giu truoc":499,"giu xe":500,"giup":501,"giup cam":502,"giup dung":503,"giup gui":504,"giup kip":505,"giup lien":506,"giup me":507,"giup nho":508,"giup theo":509,"giup tien":510,"giup tran":511,"goi":512,"goi ho":513,"gop":514,"gop dien":515,"gop von":516,"gui":517,"gui bang":518,"gui bien":519,"gui chung":520,"gui chuyen":521,"gui con":522,"gui danh":523,"gui dat":524,"gui du":525,"gui hang":526,"gui hoa":527,"gui hop":528,"gui me":529,"gui sao":530,"gui thong":531,"gy":532,"gy kiem":533,"hai":534,"hai ben":535,"hai dua":536,"hai quan":537,"hai thang":538,"han":539,"han dang":540,"han hom":541,"hang":542,"hang bao":543,"hang cam":544,"hang chuyen":545,"hang ck":546,"hang dang":547,"hang goi":548,"hang hoan":549,"hang kem":550,"hang lien":551,"hang nap":552,"hang nhay":553,"hang nho":554,"hang nop":555,"hang thong":556,"hang tran":557,"hang yeu":558,"hanh":559,"hanh cam":560,"hanh nho":561,"he":562,"he lai":563,"he thong":564,"het":565,"het han":566,"het suat":567,"hiem":568,"hiem khoan":569,"hiem nhan":570,"hiem xa":571,"hinh":572,"hinh roi":573,"ho":574,"ho dong":575,"ho so":576,"ho ten":577,"ho tro":578,"hoa":579,"hoa don":580,"hoa hong":581,"hoac":582,"hoac bam":583,"hoan":584,"hoan thanh":585,"hoan tien":586,"hoantien":587,"hoantien click":588,"hoat":589,"hoat dong":590,"hoat gia":591,"hoat ky":592,"hoat tai":593,"hoat thang":594,"hoat trieu":595,"hoc":596,"hoc ky":597,"hoc phi":598,"hoc tot":599,"hoi":600,"hoi nhieu":601,"hoi otp":602,"hoi yeu":603,"hom":604,"hom cam":605,"hom chuyen":606,"hom ck":607,"hom dung":608,"hom giao":609,"hom giu":610,"hom giup":611,"hom hoan":612,"hom kip":613,"hom lien":614,"hom nho":615,"hom noi":616,"hom tran":617,"hong":618,"hong cam":619,"hong lien":620,"hong nap":621,"hong nho":622,"hop":623,"hop cam":624,"hop dong":625,"hop lien":626,"hop nho":627,"ke":628,"ke ai":629,"ke doi":630,"ke toan":631,"ke vat":632,"kem":633,"kem bao":634,"kem theo":635,"keo":636,"keo dau":637,"keo het":638,"ket":639,"ket loi":640,"khai":641,"khai tren":642,"khau":643,"khau mo":644,"khi":645,"khi ranh":646,"kho":647,"kho dong":648,"khoa":649,"khoa 30":650,"khoa cung":651,"khoa doc":652,"khoa gap":653,"khoa gio":654,"khoa hom":655,"khoa ngay":656,"khoa sau":657,"khoa tranh":658,"khoa truoc":659,"khoa xac":660,"khoan":661,"khoan an":662,"khoan bi":663,"khoan cam":664,"khoan chung":665,"khoan chuyen":666,"khoan cong":667,"khoan cu":668,"khoan dung":669,"khoan ghi":670,"khoan lam":671,"khoan lien":672,"khoan moi":673,"khoan nho":674,"khoan nhu":675,"khoan quy":676,"khoan sap":677,"khoan shop":678,"khoan tam":679,"khoan tran":680,"khoan vay":681,"khoan xuat":682,"khoe":683,"khoe cam":684,"khoe lien":685,"khoe nho":686,"khoe tran":687,"kich":688,"kich hoat":689,"kiem":690,"kiem sat":691,"kiem tra":692,"kien":693,"kien hang":694,"kin":695,"kin cham":696,"kin dung":697,"kin thong":698,"kip":699,"kip giao":700,"kip ho":701,"ko":702,"ko bi":703,"ky":704,"ky ai":705,"ky con":706,"ky cung":707,"ky giup":708,"ky hop":709,"ky mon":710,"ky nam":711,"ky tai":712,"ky thanh":713,"ky theo":714,"lac":715,"lac bo":716,"lai":717,"lai cao":718,"lai so":719,"lam":720,"lam nhiem":721,"lam online":722,"lam viec":723,"lan":724,"lan shop":725,"lap":726,"lap tuc":727,"lenh":728,"lenh bat":729,"lich":730,"lich cong":731,"lien":732,"lien he":733,"lien quan":734,"link":735,"link bit":736,"link dangnhap":737,"link hoantien":738,"link rb":739,"link tinyurl":740,"link xacminh":741,"loi":742,"loi nhuan":743,"lop":744,"lop cam":745,"lop lien":746,"lop nho":747,"lop tran":748,"lu":749,"lu qua":750,"luc":751,"luc cam":752,"luc lien":753,"luc nho":754,"luc thong":755,"luong":756,"luong duyet":757,"luong thang":758,"luot":759,"luot hang":760,"luu":761,"luu bao":762,"luu bo":763,"luu can":764,"luu cau":765,"luu chuc":766,"luu chuyen":767,"luu ck":768,"luu con":769,"luu cong":770,"luu cuoi":771,"luu dai":772,"luu dien":773,"luu don":774,"luu giai":775,"luu gop":776,"luu gui":777,"luu hai":778,"luu keo":779,"luu khoan":780,"luu me":781,"luu nap":782,"luu ngan":783,"luu nhan":784,"luu nuoc":785,"luu phong":786,"luu quan":787,"luu san":788,"luu sep":789,"luu shipper":790,"luu shop":791,"luu sinh":792,"luu tai":793,"luu thanh":794,"luu thong":795,"luu tong":796,"luu tra":797,"luu truong":798,"luu tuan":799,"luu ung":800,"luu viec":801,"luu vien":802,"ly":803,"ly gui":804,"ly som":805,"ly xac":806,"mai":807,"mai nha":808,"man":809,"man hinh":810,"mat":811,"mat bang":812,"mat chia":813,"mat chuyen":814,"mat ck":815,"mat khau":816,"mat tuyet":817,"mat vi":818,"may":819,"may bay":820,"may nhieu":821,"may tao":822,"may xa":823,"me":824,"me can":825,"me chuyen":826,"me con":827,"me giu":828,"me gui":829,"me khi":830,"me theo":831,"me tien":832,"mo":833,"mo khoa":834,"mo quan":835,"moi":836,"moi cam":837,"moi lan":838,"moi nho":839,"moi roi":840,"moi thang":841,"moi tran":842,"mon":843,"mon cam":844,"mon lien":845,"mon nho":846,"mon tran":847,"mua":848,"mua sach":849,"mung":850,"mung cuoi":851,"mung trung":852,"muon":853,"muon tien":854,"nam":855,"nam ngoai":856,"nan":857,"nan chuyen":858,"nan ck":859,"nan dang":860,"nap":861,"nap 10":862,"nap 120":863,"nap 15":864,"nap 25":865,"nap 40":866,"nap 500":867,"nap 80":868,"nap tien":869,"nap trieu":870,"ngai":871,"ngai gia":872,"ngan":873,"ngan gio":874,"ngan hang":875,"ngan hom":876,"ngan khoan":877,"ngan ngay":878,"ngan truoc":879,"ngay":880,"ngay bay":881,"ngay bg":882,"ngay cam":883,"ngay dung":884,"ngay giao":885,"ngay giu":886,"ngay giup":887,"ngay hom":888,"ngay kip":889,"ngay lap":890,"ngay lien":891,"ngay nho":892,"ngay noi":893,"ngay tran":894,"nghiem":895,"nghiem thu":896,"nghin":897,"nghin dong":898,"nghin giu":899,"nghin truoc":900,"ngoai":901,"ngoai gap":902,"ngoai lien":903,"ngoai nho":904,"ngoai tran":905,"ngung":906,"ngung cap":907,"nguon":908,"nguon tien":909,"nh":910,"nh goi":911,"nh thong":912,"nha":913,"nha chuyen":914,"nha con":915,"nha cung":916,"nha nhu":917,"nha qua":918,"nha thang":919,"nha theo":920,"nhac":921,"nhac thanh":922,"nhan":923,"nhan doi":924,"nhan don":925,"nhan giai":926,"nhan hoa":927,"nhan hoan":928,"nhan tho":929,"nhan tien":930,"nhan viec":931,"nhan vien":932,"nhap":933,"nhap dam":934,"nhap dong":935,"nhap otp":936,"nhat":937,"nhat cam":938,"nhat coc":939,"nhat nho":940,"nhat thong":941,"nhat tran":942,"nhay":943,"nhay cam":944,"nhiem":945,"nhiem vu":946,"nhieu":947,"nhieu cam":948,"nhieu dang":949,"nhieu lien":950,"nhieu nho":951,"nhieu tran":952,"nho":953,"nho ra":954,"nho xu":955,"nhu":956,"nhu chuyen":957,"nhu moi":958,"nhuan":959,"nhuan dam":960,"no":961,"no tien":962,"noi":963,"noi ai":964,"noi bo":965,"noi dung":966,"nop":967,"nop phi":968,"nop them":969,"nuoc":970,"nuoc ngoai":971,"on":972,"on may":973,"online":974,"online lam":975,"online thu":976,"otp":977,"otp bam":978,"otp mo":979,"otp tuyet":980,"otp xac":981,"phai":982,"phai giu":983,"phan":984,"phan ho":985,"phan ra":986,"phi":987,"phi bao":988,"phi bo":989,"phi con":990,"phi dao":991,"phi ho":992,"phi hoc":993,"phi kich":994,"phi ship":995,"phi tai":996,"phi truoc":997,"phi van":998,"phong":999,"phong chuyen":1000,"phong cong":1001,"phong ke":1002,"phong toa":1003,"phuc":1004,"phuc vu":1005,"phut":1006,"phut cam":1007,"phut giu":1008,"phut giup":1009,"phut kip":1010,"phut lien":1011,"phut nhan":1012,"phut nho":1013,"phut noi":1014,"phut tran":1015,"phut truy":1016,"qr":1017,"qr hoac":1018,"qua":1019,"qua email":1020,"qua link":1021,"qua tai":1022,"quan":1023,"quan dang":1024,"quan dieu":1025,"quan giu":1026,"quan nhu":1027,"quan thue":1028,"quan vu":1029,"quay":1030,"quay so":1031,"quet":1032,"quet qr":1033,"quy":1034,"quy cam":1035,"quy gui":1036,"quy hoat":1037,"quy nho":1038,"quy tran":1039,"quy tu":1040,"ra":1041,"ra lenh":1042,"ra soat":1043,"ranh":1044,"ranh cam":1045,"ranh lien":1046,"ranh nho":1047,"ranh tran":1048,"rb":1049,"rb gy":1050,"ro":1051,"ro chuyen":1052,"ro ck":1053,"ro ho":1054,"roi":1055,"roi cam":1056,"roi chuyen":1057,"roi ck":1058,"roi con":1059,"roi lien":1060,"roi nho":1061,"roi tran":1062,"rua":1063,"rua tien":1064,"rui":1065,"rui ro":1066,"sach":1067,"sach giup":1068,"sach hoa":1069,"sach viec":1070,"san":1071,"san dau":1072,"sang":1073,"sang tai":1074,"sao":1075,"sao ke":1076,"sap":1077,"sap bi":1078,"sat":1079,"sat ra":1080,"sau":1081,"sau 30":1082,"sau tuan":1083,"sep":1084,"sep day":1085,"ship":1086,"ship quet":1087,"shipper":1088,"shipper don":1089,"shop":1090,"shop gui":1091,"shop xac":1092,"showroom":1093,"showroom cam":1094,"showroom lien":1095,"showroom nho":1096,"showroom tran":1097,"sinh":1098,"sinh hoat":1099,"sinh vien":1100,"so":1101,"so 120":1102,"so 25":1103,"so 30":1104,"so cam":1105,"so can":1106,"so cuoi":1107,"so du":1108,"so gap":1109,"so gio":1110,"so hom":1111,"so lien":1112,"so moi":1113,"so ngay":1114,"so nho":1115,"so nop":1116,"so sinh":1117,"so tai":1118,"so tien":1119,"so tran":1120,"so trieu":1121,"so truoc":1122,"soat":1123,"soat giup":1124,"soat noi":1125,"soat so":1126,"som":1127,"sua":1128,"sua mai":1129,"sua nha":1130,"sua xe":1131,"suat":1132,"suat cam":1133,"suat giu":1134,"suat lien":1135,"suat nho":1136,"suc":1137,"suc khoe":1138,"tac":1139,"tac theo":1140,"tai":1141,"tai chinh":1142,"tai khoan":1143,"tai nan":1144,"tai showroom":1145,"tai trang":1146,"tai van":1147,"tam":1148,"tam giu":1149,"tang":1150,"tang luot":1151,"tao":1152,"tao 10":1153,"tao 120":1154,"tao 15":1155,"tao 25":1156,"tao 40":1157,"tao 80":1158,"tao chuyen":1159,"tao cuoi":1160,"tao muon":1161,"tao trieu":1162,"ten":1163,"ten lop":1164,"thang":1165,"thang cam":1166,"thang chu":1167,"thang chuyen":1168,"thang lien":1169,"thang me":1170,"thang nhan":1171,"thang nho":1172,"thang theo":1173,"thang tien":1174,"thang tran":1175,"thanh":1176,"thanh hom":1177,"thanh toan":1178,"thanh vien":1179,"thao":1180,"thao hop":1181,"the":1182,"the bi":1183,"them":1184,"them phi":1185,"theo":1186,"theo bang":1187,"theo bien":1188,"theo cam":1189,"theo giay":1190,"theo hoa":1191,"theo hop":1192,"theo lich":1193,"theo lien":1194,"theo nho":1195,"theo so":1196,"theo thoa":1197,"theo thong":1198,"theo tien":1199,"theo tran":1200,"thien":1201,"thien thong":1202,"tho":1203,"tho ky":1204,"thoa":1205,"thoa thuan":1206,"thoai":1207,"thoai chuyen":1208,"thoai ky":1209,"thong":1210,"thong bao":1211,"thong nhan":1212,"thong nhat":1213,"thong quan":1214,"thong tin":1215,"thu":1216,"thu gui":1217,"thu kem":1218,"thu nhap":1219,"thu quy":1220,"thuan":1221,"thuan cam":1222,"thuan lien":1223,"thuan nho":1224,"thuan tran":1225,"thuc":1226,"thuc bat":1227,"thuc danh":1228,"thuc mat":1229,"thuc nhan":1230,"thuc nhap":1231,"thuc sinh":1232,"thuc tai":1233,"thuc tk":1234,"thuc tranh":1235,"thuc xac":1236,"thue":1237,"thue bam":1238,"thue nha":1239,"thue thong":1240,"thue van":1241,"thuong":1242,"thuong 500":1243,"thuong cam":1244,"thuong het":1245,"thuong lien":1246,"thuong nho":1247,"thuong tran":1248,"thuong trieu":1249,"tien":1250,"tien 30":1251,"tien chuyen":1252,"tien ck":1253,"tien coc":1254,"tien cong":1255,"tien dien":1256,"tien dong":1257,"tien gap":1258,"tien gio":1259,"tien hom":1260,"tien lam":1261,"tien mua":1262,"tien ngay":1263,"tien nghiem":1264,"tien nha":1265,"tien nhiem":1266,"tien phi":1267,"tien sach":1268,"tien sau":1269,"tien sinh":1270,"tien sua":1271,"tien thue":1272,"tien thuong":1273,"tien truoc":1274,"tien vao":1275,"tien vat":1276,"tien xac":1277,"tin":1278,"tin cai":1279,"tin cam":1280,"tin cong":1281,"tin lien":1282,"tin nho":1283,"tin tran":1284,"tinh":1285,"tinh nhan":1286,"tinyurl":1287,"tinyurl com":1288,"tk":1289,"tk ac":1290,"tk an":1291,"tk lien":1292,"tk sap":1293,"tk top":1294,"toa":1295,"toa lien":1296,"toa tai":1297,"toan":1298,"toan bi":1299,"toan dang":1300,"toan gap":1301,"toan theo":1302,"toan tien":1303,"toan truong":1304,"toan xac":1305,"tong":1306,"tong dai":1307,"top":1308,"top tranh":1309,"top xac":1310,"tot":1311,"tot giu":1312,"tr":1313,"tr dong":1314,"tr roi":1315,"tr thong":1316,"tr truoc":1317,"tr vao":1318,"tra":1319,"tra cam":1320,"tra giu":1321,"tra gop":1322,"tra nhap":1323,"tra xac":1324,"tra yeu":1325,"tran":1326,"trang":1327,"trang chinh":1328,"trang quy":1329,"tranh":1330,"tranh bi":1331,"tre":1332,"tre bi":1333,"tren":1334,"tren trang":1335,"trieu":1336,"trieu 30":1337,"trieu chung":1338,"trieu chuyen":1339,"trieu doi":1340,"trieu dong":1341,"trieu gap":1342,"trieu gio":1343,"trieu giu":1344,"trieu giup":1345,"trieu he":1346,"trieu hom":1347,"trieu ngay":1348,"trieu roi":1349,"trieu thong":1350,"trieu truoc":1351,"trieu vao":1352,"tro":1353,"tro ngan":1354,"tro tai":1355,"tro tk":1356,"trung":1357,"trung giai":1358,"trung thuong":1359,"truoc":1360,"truoc 10":1361,"truoc 120":1362,"truoc 15":1363,"truoc 17h":1364,"truoc 25":1365,"truoc 40":1366,"truoc 500":1367,"truoc 80":1368,"truoc giai":1369,"truoc kich":1370,"truoc may":1371,"truoc nhan":1372,"truoc trieu":1373,"truong":1374,"truong gui":1375,"truong nho":1376,"truong noi":1377,"truy":1378,"truy cap":1379,"tu":1380,"tu biet":1381,"tu bo":1382,"tu cam":1383,"tu chuyen":1384,"tu cong":1385,"tu ky":1386,"tu thien":1387,"tuan":1388,"tuan ky":1389,"tuan lai":1390,"tuan tao":1391,"tuan truoc":1392,"tuc":1393,"tuc cam":1394,"tuc lien":1395,"tuc nho":1396,"tuyet":1397,"tuyet doi":1398,"ty":1399,"ty chuyen":1400,"ty ck":1401,"ty gui":1402,"ty tai":1403,"ung":1404,"ung dung":1405,"ung ho":1406,"van":1407,"van chuyen":1408,"van ck":1409,"van phong":1410,"vao":1411,"vao duong":1412,"vao link":1413,"vao tai":1414,"vao tk":1415,"vat":1416,"vat thanh":1417,"vat tu":1418,"vay":1419,"vay 10":1420,"vay 120":1421,"vay 500":1422,"vay duyet":1423,"vay nop":1424,"vay trieu":1425,"ve":1426,"ve cam":1427,"ve nho":1428,"ve tran":1429,"vi":1430,"vi hang":1431,"vi ngai":1432,"viec":1433,"viec lam":1434,"viec ngay":1435,"viec nhan":1436,"viec phai":1437,"vien":1438,"vien cam":1439,"vien chuyen":1440,"vien ck":1441,"vien con":1442,"vien dong":1443,"vien kiem":1444,"vien lien":1445,"vien me":1446,"vien ngan":1447,"vien nh":1448,"vien nho":1449,"vien phi":1450,"vien theo":1451,"vien tran":1452,"vip":1453,"vip xyz":1454,"von":1455,"von mo":1456,"vu":1457,"vu an":1458,"vu cam":1459,"vu chot":1460,"vu dau":1461,"vu dieu":1462,"vu lien":1463,"vu nho":1464,"vu tang":1465,"vu tran":1466,"vung":1467,"vung lu":1468,"xa":1469,"xa chuyen":1470,"xa ck":1471,"xa hoi":1472,"xac":1473,"xac giu":1474,"xac nhan":1475,"xac sang":1476,"xac thuc":1477,"xac vao":1478,"xacminh":1479,"xacminh tk":1480,"xe":1481,"xe tao":1482,"xe theo":1483,"xem":1484,"xem lien":1485,"xem nho":1486,"xem tran":1487,"xin":1488,"xin chao":1489,"xu":1490,"xu ly":1491,"xuat":1492,"xuat ve":1493,"xyz":1494,"xyz nhap":1495,"xyz tranh":1496,"xyz xac":1497,"yeu":1498,"yeu cau":1499},"idf":[4.526733,6.698956,4.633501,4.453529,6.593596,4.565447,4.418844,6.816739,4.501731,4.29101,6.123592,6.062967,6.698956,7.104421,6.593596,6.123592,7.104421,6.698956,4.407544,7.104421,4.465364,3.839935,3.839935,4.385321,6.698956,4.47734,4.647685,4.647685,4.352886,6.698956,4.441833,6.593596,6.593596,3.511686,5.046033,5.677305,5.760686,5.399673,5.900448,5.00436,4.578692,4.853129,5.02498,6.593596,4.578692,5.951742,3.778187,3.778187,4.177682,5.600344,5.046033,5.207301,1.928271,6.816739,7.104421,5.182609,6.95027,6.123592,6.18813,6.816739,6.95027,5.111991,6.411274,5.718127,7.104421,6.411274,6.498285,4.662074,6.498285,5.718127,6.593596,6.593596,5.207301,3.961707,4.984158,5.046033,6.816739,6.698956,6.498285,5.089518,5.805138,6.816739,4.888847,4.870829,6.698956,6.593596,5.900448,4.753046,6.593596,6.411274,6.698956,6.411274,4.853129,6.95027,6.698956,6.95027,5.111991,6.816739,6.411274,5.111991,4.605721,5.067539,4.984158,5.718127,4.18665,5.36982,4.565447,3.852755,5.207301,4.396371,5.600344,3.968927,3.968927,6.593596,2.701775,4.984158,4.870829,3.808584,4.10039,4.647685,4.907197,4.151248,5.046033,5.399673,5.285263,4.363581,6.816739,6.411274,5.089518,6.698956,6.18813,4.888847,4.888847,3.222857,6.95027,4.578692,5.182609,6.698956,6.816739,4.396371,5.182609,5.00436,6.498285,4.117057,4.117057,2.372618,6.411274,4.676673,6.498285,6.498285,2.510986,6.593596,2.286831,4.578692,5.158511,5.340833,4.489461,5.182609,5.182609,3.254274,6.498285,5.089518,6.698956,4.870829,5.563976,4.853129,6.411274,4.853129,4.870829,4.870829,3.511686,4.753046,4.853129,4.984158,5.00436,5.182609,5.182609,4.944937,4.944937,2.807136,6.498285,6.411274,5.805138,6.593596,6.331231,5.462193,6.062967,6.498285,7.104421,6.498285,6.593596,7.104421,6.698956,6.331231,6.18813,6.698956,6.698956,6.95027,5.951742,6.698956,6.411274,6.593596,6.698956,6.593596,6.257123,6.257123,6.95027,6.331231,6.95027,7.104421,7.104421,6.816739,6.498285,6.95027,6.498285,6.498285,7.104421,6.95027,5.951742,6.498285,5.089518,5.089518,4.363581,6.593596,6.698956,6.257123,5.046033,6.593596,5.285263,5.285263,5.13498,5.13498,5.111991,5.111991,3.525543,5.158511,5.340833,4.944937,5.158511,5.067539,1.596383,5.462193,6.062967,5.528885,5.232619,6.331231,5.430445,6.005809,5.340833,4.204833,3.990906,6.593596,4.013379,6.411274,3.618066,5.182609,5.563976,5.760686,4.907197,5.02498,3.124739,4.944937,4.407544,5.232619,5.462193,3.772217,6.411274,6.123592,6.123592,6.005809,6.95027,7.104421,6.95027,6.593596,6.698956,5.399673,6.593596,6.95027,6.95027,4.944937,7.104421,6.123592,5.951742,3.563462,6.95027,4.441833,4.385321,5.111991,5.111991,6.816739,5.158511,5.158511,3.432349,6.331231,4.1957,6.331231,5.089518,5.089518,5.36982,5.258594,6.593596,4.984158,6.95027,5.258594,6.816739,2.907219,4.578692,5.111991,5.285263,5.111991,5.399673,3.754517,5.399673,7.104421,6.95027,6.816739,6.698956,3.912574,5.900448,4.465364,6.498285,6.18813,6.331231,4.214049,5.528885,5.528885,5.067539,4.753046,5.089518,5.089518,4.374392,5.312662,5.00436,6.698956,3.754517,3.754517,3.004536,4.352886,5.089518,5.067539,5.046033,5.046033,5.158511,5.046033,5.312662,5.312662,4.385321,5.158511,4.984158,4.801836,4.801836,4.067867,4.396371,5.312662,3.898968,5.285263,4.177682,5.046033,5.13498,6.498285,3.731395,6.062967,4.870829,6.593596,4.396371,4.870829,6.95027,5.340833,4.441833,6.698956,4.647685,4.647685,4.374392,5.00436,5.111991,3.940354,4.117057,5.718127,3.073135,6.816739,5.805138,6.257123,6.698956,6.062967,4.453529,4.453529,5.046033,5.13498,6.593596,3.018445,4.592116,5.089518,5.563976,3.947421,5.285263,5.158511,5.207301,2.402427,5.111991,5.111991,5.600344,4.430272,5.232619,3.489009,4.592116,5.207301,4.453529,5.089518,4.526733,5.285263,5.207301,5.340833,6.498285,7.104421,6.698956,2.91983,5.089518,4.853129,5.232619,5.046033,5.046033,3.912574,5.951742,4.870829,4.870829,4.418844,5.232619,6.698956,6.18813,6.411274,5.340833,5.340833,3.182448,6.95027,6.257123,6.411274,6.816739,6.698956,6.95027,6.257123,6.698956,6.698956,6.698956,5.851658,6.698956,5.182609,6.593596,6.411274,6.816739,6.257123,5.399673,5.00436,5.563976,6.95027,5.677305,4.430272,5.00436,5.232619,4.374392,4.374392,3.754517,4.441833,5.13498,5.111991,4.662074,4.662074,5.182609,5.182609,4.633501,4.633501,3.582975,6.331231,6.18813,6.411274,5.494983,6.18813,5.718127,6.593596,5.677305,6.698956,6.411274,6.257123,6.18813,2.636599,6.816739,4.10039,6.498285,5.340833,7.104421,4.633501,6.698956,6.498285,5.046033,3.790235,6.331231,5.207301,6.257123,4.676673,6.698956,6.95027,5.046033,2.882465,6.18813,4.271208,5.158511,5.563976,5.951742,4.984158,6.005809,4.633501,5.285263,6.005809,4.753046,4.753046,4.501731,5.046033,5.340833,2.510986,5.600344,4.662074,5.067539,5.677305,5.258594,5.158511,5.312662,5.207301,4.465364,4.465364,5.340833,5.36982,5.207301,5.046033,5.207301,5.207301,3.415542,4.14259,5.340833,5.046033,5.089518,4.396371,5.046033,5.111991,2.771497,5.805138,5.951742,5.207301,7.104421,5.158511,4.853129,4.870829,5.207301,5.638084,5.258594,5.046033,5.805138,5.046033,5.00436,5.677305,5.182609,5.207301,6.257123,6.698956,2.510986,2.562901,5.182609,4.465364,5.111991,5.182609,3.961707,5.089518,5.232619,4.853129,5.089518,5.089518,3.250734,5.111991,4.441833,5.00436,4.223352,3.339353,3.670434,4.592116,4.870829,4.870829,3.947421,5.285263,3.947421,4.944937,4.944937,3.411384,5.00436,5.111991,5.258594,5.340833,5.36982,6.18813,3.760382,4.430272,4.453529,5.258594,4.059899,5.046033,5.718127,4.853129,3.316451,6.18813,5.02498,6.698956,6.95027,6.95027,6.498285,5.13498,5.340833,6.95027,6.005809,5.951742,6.498285,5.805138,4.592116,6.593596,6.593596,5.285263,6.816739,3.159608,6.498285,3.320232,6.498285,6.331231,3.351003,3.912574,5.207301,4.453529,5.600344,4.214049,5.207301,4.662074,4.453529,5.089518,5.182609,4.676673,4.676673,5.111991,5.111991,4.853129,4.853129,4.984158,4.984158,5.158511,5.158511,3.654434,6.331231,4.853129,4.753046,6.816739,6.411274,6.18813,4.870829,5.111991,6.331231,6.593596,6.123592,2.150944,4.801836,5.111991,6.257123,5.430445,5.258594,5.285263,5.494983,5.046033,5.00436,5.340833,4.691488,5.158511,5.805138,5.089518,5.182609,4.853129,5.207301,5.046033,6.257123,4.441833,5.312662,4.633501,6.816739,5.900448,5.900448,6.411274,4.514154,4.514154,4.407544,4.984158,5.207301,5.046033,5.046033,3.790235,4.944937,5.046033,4.676673,4.619514,5.563976,5.089518,6.005809,6.816739,2.811681,5.718127,5.258594,5.340833,5.207301,5.111991,5.046033,5.232619,5.046033,5.00436,4.083996,5.00436,5.00436,2.510986,5.182609,2.562901,4.005831,4.592116,4.331832,5.258594,5.089518,5.089518,5.111991,5.111991,4.984158,4.984158,5.046033,5.046033,2.484362,2.562901,4.853129,3.493503,5.089518,5.563976,5.046033,5.528885,5.285263,5.182609,4.177682,4.177682,5.00436,6.411274,6.698956,6.498285,6.593596,5.111991,5.111991,4.396371,6.698956,6.498285,6.95027,4.870829,5.046033,5.046033,5.046033,5.258594,5.258594,2.728664,6.816739,6.18813,6.062967,6.698956,6.698956,5.430445,6.95027,6.257123,6.593596,6.816739,6.698956,6.593596,6.593596,6.593596,6.816739,6.062967,6.257123,6.816739,6.698956,5.805138,6.411274,6.593596,6.498285,6.498285,6.95027,6.005809,6.331231,6.816739,6.95027,6.062967,6.95027,6.698956,6.95027,6.593596,6.123592,6.593596,6.498285,6.593596,6.257123,5.900448,6.411274,2.490952,5.312662,2.621419,4.888847,4.984158,4.984158,5.089518,5.089518,3.335499,5.207301,5.089518,6.331231,6.95027,4.853129,4.853129,5.046033,4.14259,5.312662,4.925889,4.925889,5.528885,3.618066,4.489461,5.182609,5.089518,5.36982,5.258594,4.984158,5.399673,5.36982,3.760382,3.983526,5.340833,3.731395,6.411274,5.089518,6.698956,5.089518,5.13498,6.18813,5.046033,6.331231,6.331231,7.104421,6.698956,5.158511,5.158511,4.619514,5.528885,5.111991,4.925889,4.925889,5.232619,5.232619,4.271208,5.13498,6.95027,4.907197,4.159982,7.104421,6.95027,6.816739,6.411274,6.498285,6.698956,6.331231,5.285263,5.951742,5.00436,5.00436,3.362791,6.698956,3.772217,6.816739,5.089518,6.18813,6.816739,3.118528,4.565447,6.593596,5.805138,6.816739,6.698956,6.123592,6.95027,5.285263,6.816739,5.111991,5.563976,6.005809,6.816739,5.951742,4.662074,4.662074,4.647685,6.593596,6.95027,6.593596,4.430272,5.00436,6.95027,6.593596,6.257123,4.870829,4.870829,4.944937,4.944937,5.951742,6.95027,6.698956,3.33166,5.158511,4.489461,5.563976,5.13498,5.340833,5.13498,5.399673,5.563976,5.563976,2.514365,4.453529,5.207301,5.111991,4.592116,4.870829,5.232619,4.374392,4.801836,4.204833,3.926367,4.801836,5.158511,5.111991,4.051994,6.95027,5.089518,6.816739,4.853129,6.95027,5.046033,5.046033,4.592116,4.592116,4.301061,6.698956,5.046033,6.698956,6.498285,6.331231,2.562901,5.207301,2.621419,4.10039,5.462193,4.430272,4.177682,4.177682,4.870829,4.870829,4.051994,4.984158,5.207301,5.232619,4.005831,4.407544,5.089518,5.00436,5.00436,2.510986,4.925889,4.331832,5.285263,4.801836,3.675825,4.753046,5.111991,5.718127,4.853129,4.944937,4.944937,4.396371,5.089518,5.067539,2.536607,4.47734,5.182609,5.089518,4.801836,5.158511,5.232619,5.13498,4.870829,5.046033,4.396371,5.158511,3.612977,5.340833,5.111991,5.067539,4.647685,5.951742,5.951742,3.839935,6.411274,5.760686,6.411274,6.593596,6.593596,6.498285,6.698956,6.816739,6.498285,5.111991,4.870829,4.870829,4.005831,5.340833,4.870829,5.182609,3.42812,5.046033,4.944937,5.046033,5.340833,4.984158,4.853129,5.13498,5.13498,4.870829,4.870829,3.9762,6.411274,5.067539,5.00436,6.593596,6.331231,5.111991,3.998341,4.984158,4.453529,4.984158,6.698956,6.331231,6.498285,6.498285,5.207301,5.207301,4.14259,4.818643,6.593596,5.00436,3.573171,6.816739,4.214049,6.331231,5.089518,6.411274,6.816739,6.95027,4.853129,4.853129,4.676673,4.676673,4.363581,5.158511,5.158511,4.944937,4.676673,4.676673,5.089518,5.158511,5.207301,5.207301,4.753046,4.753046,4.984158,4.984158,4.465364,5.111991,5.182609,5.046033,5.046033,4.870829,4.870829,5.158511,5.158511,4.465364,4.465364,5.207301,5.046033,6.18813,6.498285,6.95027,6.698956,3.607914,4.159982,4.453529,2.099357,6.816739,7.104421,6.498285,6.95027,2.562901,5.067539,5.207301,6.593596,7.104421,6.816739,6.816739,5.089518,6.698956,6.411274,5.13498,5.232619,5.494983,5.182609,6.593596,6.18813,6.816739,4.453529,5.067539,5.207301,4.453529,2.621419,3.784193,4.984158,4.721793,4.925889,4.214049,6.498285,4.676673,6.498285,6.698956,4.633501,4.633501,5.046033,5.046033,2.168749,5.046033,2.580823,4.271208,5.046033,5.046033,5.111991,4.984158,4.984158,5.258594,5.258594,3.954538,7.104421,6.95027,6.411274,6.698956,6.95027,7.104421,4.944937,5.528885,4.925889,6.257123,5.00436,5.00436,3.250734,6.123592,5.13498,5.232619,6.005809,5.36982,5.046033,6.257123,5.340833,5.089518,5.718127,3.675825,5.285263,4.28106,5.00436,5.207301,5.207301,4.853129,4.853129,5.089518,5.089518,2.414603,5.046033,5.046033,5.900448,5.182609,4.769046,3.898968,5.046033,6.411274,6.257123,4.526733,4.47734,5.232619,5.399673,6.411274,5.111991,5.111991,5.232619,5.232619,4.47734,4.47734,4.441833,5.285263,5.046033,2.066387,2.434712,5.182609,4.633501,5.046033,3.778187,3.516283,5.399673,5.285263,4.28106,5.00436,4.47734,5.900448,6.123592,6.257123,6.123592,3.143608,5.718127,4.984158,4.853129,4.870829,6.498285,5.046033,5.00436,6.698956,6.816739,5.638084,4.083996,4.984158,5.340833,4.984158,5.207301,4.441833,6.816739,6.062967,5.111991,7.104421,6.698956,6.498285,6.411274,1.935833,6.257123,4.984158,6.816739,5.111991,5.399673,4.396371,5.182609,5.046033,6.062967,6.257123,5.285263,5.158511,5.528885,5.399673,4.430272,5.285263,4.870829,4.944937,5.182609,4.159982,4.271208,4.984158,5.13498,5.851658,4.984158,5.285263,4.753046,3.778187,4.853129,6.18813,5.111991,5.951742,6.593596,6.331231,4.984158,4.984158,5.158511,5.158511,4.29101,7.104421,6.123592,6.331231,6.95027,5.089518,4.647685,6.498285,5.02498,3.339353,6.18813,5.067539,5.563976,5.207301,5.340833,5.207301,4.853129,4.853129,4.853129,5.089518,6.331231,5.851658,5.258594,5.258594,4.592116,6.593596,6.95027,7.104421,6.005809,6.816739,3.563462,4.925889,5.951742,5.046033,6.411274,6.257123,4.944937,2.663733,4.396371,5.046033,5.111991,4.870829,4.870829,4.944937,4.944937,5.111991,5.111991,2.352269,5.36982,5.067539,5.340833,5.13498,4.647685,5.528885,5.528885,5.718127,5.182609,5.340833,6.123592,4.984158,5.430445,5.258594,3.940354,5.089518,4.223352,5.182609,4.853129,6.95027,4.441833,5.13498,5.111991,2.882465,6.698956,6.331231,6.698956,4.29101,6.95027,5.951742,6.698956,6.816739,5.158511,5.258594,4.925889,4.261452,6.123592,4.075899,5.046033,5.207301,5.232619,5.111991,5.111991,3.18907,5.089518,5.067539,4.676673,5.805138,5.285263,5.207301,5.111991,3.852755,5.340833,5.182609,5.528885,4.925889,5.111991,6.062967,6.593596,6.593596,4.514154,4.514154,3.754517,5.182609,6.95027,4.526733,5.046033,3.808584,4.117057,5.111991,4.075899,5.312662,6.95027,4.47734,3.115437,4.870829,4.177682,3.9762,5.805138,4.271208,5.207301,4.271208,4.441833,6.95027,6.816739,6.95027,5.285263,5.089518,6.593596,5.312662,6.816739,6.816739,6.411274,4.342304,5.046033,5.00436,3.681245,4.331832,4.801836,5.258594,4.944937,2.839397,6.411274,3.983526,6.331231,5.182609,5.232619,4.984158,6.18813,5.089518,4.853129,6.95027,5.951742,4.453529,5.046033,6.123592,5.312662,5.312662,5.340833,5.340833,3.898968,4.853129,6.698956,5.285263,5.285263,5.951742,6.698956,6.816739,5.258594,6.816739,5.111991,5.111991,4.453529,5.760686,6.95027,4.853129,2.841741,4.853129,5.207301,5.089518,3.301469,5.951742,5.089518,5.089518,4.301061,4.925889,5.046033,5.089518,6.331231,6.816739,6.498285,2.807136,2.807136,2.621419,2.621419,5.312662,5.312662,5.312662,6.698956,7.104421,6.257123,3.760382,3.760382],"coef":[0.888146,0.146139,0.808013,0.970611,0.235291,0.832086,0.886068,0.181953,0.782528,0.991946,0.17768,0.242134,0.1665,0.090703,0.142528,0.201245,0.107142,0.115955,0.869326,0.059122,0.84357,1.364991,1.364991,0.987628,0.224203,0.858502,0.96027,0.96027,1.010019,0.206048,0.894035,0.203197,0.203197,1.281459,0.798824,-0.040726,-0.135696,-0.001233,0.156484,0.687738,1.552574,0.620301,0.487464,0.203126,0.776829,0.249064,1.317576,1.317576,-1.261791,-0.321128,-0.763953,-0.485809,-0.08256,0.123105,-0.091477,-1.027122,0.165643,-0.090312,0.202662,-0.119865,0.121004,-0.703222,-0.187191,-0.279727,-0.1664,0.22016,0.134533,0.3878,0.210181,-1.351733,-0.185929,0.032436,-0.644007,0.445354,0.644754,-0.636742,-0.135623,0.104474,0.15235,0.611574,-0.093244,0.155488,0.500694,0.873989,0.157827,-0.157255,0.284004,0.566119,0.139838,0.249324,0.258942,-0.202234,0.69087,0.114386,-0.141989,0.139627,-0.526301,-0.152028,0.161729,-0.739425,0.258317,0.780364,0.860982,-1.351733,0.102095,-0.701874,0.762442,-1.201047,-0.485809,-0.708266,-0.321128,0.253882,0.253882,0.257627,3.52959,0.860982,0.873989,1.31067,1.097658,0.700501,1.003564,-1.145914,-0.504441,-0.302029,-0.634962,0.977681,0.15931,0.201849,0.44089,0.17348,0.230237,0.550823,0.550823,-1.214268,-0.10614,0.776829,-1.027122,-0.147682,-0.126744,0.028343,-1.027122,-0.571063,-0.169461,1.251252,1.251252,-0.024544,0.139613,0.632881,0.143873,0.155889,-0.570465,0.115089,-0.39698,0.776829,0.61773,-0.573949,-1.130368,0.685185,0.685185,2.103758,0.120519,0.992544,0.137284,0.873989,-0.578911,0.6887,0.161978,0.69087,0.873989,0.873989,1.048867,0.770044,0.6887,0.513088,-0.571063,0.685185,0.685185,0.538371,0.538371,-0.052797,-0.159903,0.291408,-0.016506,0.145992,0.207094,-0.559482,-0.2382,-0.159118,-0.151282,0.228505,0.136027,-0.155324,-0.302002,-0.224103,0.083273,-0.144399,0.1828,0.101362,0.205883,0.189272,-0.277542,0.121788,0.154212,-0.15461,0.213039,0.186402,0.180909,-0.224828,-0.101684,0.090611,-0.156813,-0.095916,0.196134,-0.105605,0.218559,-0.187981,-0.10927,-0.145095,0.239721,0.239994,0.611574,0.611574,-1.037281,-0.14194,-0.140485,-0.193382,-0.636742,-0.143335,0.423146,0.423146,-0.676018,-0.676018,0.628997,0.628997,-0.534919,-0.298266,-1.097533,0.538371,0.61773,-0.576262,-1.084061,0.384877,0.310828,0.376534,0.48446,0.201253,0.38556,0.376332,0.413314,-1.124127,1.778068,0.25357,-1.216329,0.270759,-1.978297,-0.648179,-0.62417,-0.537744,-0.093205,0.756104,-1.357101,-0.740253,0.9823,0.808623,-0.933698,-0.086477,-0.214036,0.482101,-0.283022,-0.389063,-0.182992,-0.216893,-0.234297,0.051369,0.19403,-0.228379,0.214148,0.148356,0.331592,0.643947,0.080881,0.328855,0.262159,-1.968297,-0.137747,-0.858436,-0.784073,-0.31252,-0.31252,-0.121092,0.445344,0.445344,-1.131329,0.353376,-1.622516,-0.400512,0.992544,0.992544,-0.469812,-0.390741,0.244949,-0.543636,0.196388,-0.390741,0.229432,-1.783505,0.776829,-0.31252,-0.634962,-0.739425,-0.302029,-1.506626,-0.770586,-0.174226,-0.190703,-0.206783,-0.220406,-0.767697,-0.391554,0.171065,-0.273085,-0.296157,-0.282341,-2.055721,-0.702487,-0.702487,-0.576262,-1.114694,0.992544,0.992544,-0.001142,-0.757674,0.573489,0.185948,1.313551,1.313551,1.276524,0.027521,0.992544,-0.576262,0.494684,0.889561,0.975503,-0.636742,0.487383,0.487383,-0.107377,-0.793618,0.644754,0.614178,0.614178,-1.235489,-0.708266,-0.757674,1.177549,0.423146,0.927253,0.889561,0.79604,0.059489,-0.183056,0.315741,0.873989,0.203083,0.160386,0.873989,0.152635,-0.763482,-1.044721,0.17424,0.700501,0.700501,-0.320111,0.687738,-1.076617,0.061085,1.037073,-1.351733,0.813277,0.10555,-1.180338,0.205888,0.120674,0.219218,1.457309,-0.966064,0.889561,0.410859,0.114121,-1.083198,-1.224376,-0.534266,-0.578911,0.763886,0.423146,-0.793618,-0.183066,-1.199483,-0.739425,-0.31252,-0.321128,-0.902952,-0.847525,1.388046,-0.921904,-0.183066,-0.014114,-0.401192,-0.889496,-0.504564,-0.485809,-1.097533,-0.380435,-0.217063,-0.30641,2.023103,0.611574,0.6887,-0.469371,-0.636742,0.889561,1.676786,0.249064,0.532788,0.532788,-0.139844,0.556215,-0.209195,-0.268293,-0.23135,-0.573949,-0.573949,2.07119,0.142997,0.268771,0.252357,0.147251,0.214652,0.158155,0.230637,0.117476,0.115977,0.231518,0.363699,0.243141,0.685185,0.165135,0.184145,0.193743,0.218963,-0.770586,0.687738,-0.578911,0.104521,0.504867,-0.902952,-0.571063,-0.469371,-0.320111,-0.320111,1.911424,1.120344,0.687218,0.628997,0.396553,0.396553,-1.027122,-1.027122,-0.749684,-0.749684,0.97993,0.171725,0.181144,0.312965,0.437842,0.357484,-1.351733,0.201531,0.366298,0.186297,0.171721,0.290293,0.173236,1.792617,0.141943,1.097658,0.213579,-0.573949,0.140364,-0.749684,0.234774,0.233526,0.494684,1.593754,0.293674,-0.485809,0.264163,0.632881,0.182662,0.131797,-0.504441,-1.240057,-0.146855,1.460481,-0.793618,-0.578911,-0.201015,-0.543636,-0.186339,-0.630934,-0.634962,-0.184514,0.522779,0.522779,-1.427161,-0.562767,-1.097533,-4.208792,-0.321128,-0.820865,-0.576262,-0.509847,-0.390741,-0.793618,-0.757674,-0.485809,-1.020995,-0.625729,-0.573949,-0.469812,-0.537418,-0.636742,0.478797,0.478797,-1.382388,-0.904921,-1.097533,0.494684,-0.401192,-0.013819,-0.636742,0.628997,0.977755,-1.180338,0.010426,-0.463108,-0.113951,0.975503,0.44513,0.532788,-0.644007,-0.074282,0.457701,0.494684,0.036584,0.494684,0.573489,-0.0974,0.547956,-0.644007,-0.249479,-0.163211,0.046056,-0.265941,0.685185,1.139793,0.628997,0.685185,0.445354,0.674238,-0.847525,0.6887,0.611574,0.611574,0.726925,-0.739425,1.120344,-0.571063,0.972011,-1.248496,-1.985609,0.767343,0.532788,0.532788,1.776808,0.423146,1.557748,0.643947,0.643947,-0.906222,-0.571063,-1.076617,-0.390741,0.414491,-0.469812,0.294408,-1.754151,-0.902952,-0.961462,-0.390741,0.332113,0.889561,-1.351733,0.6887,1.842526,0.252219,0.756104,0.19403,0.082105,0.217719,0.242659,-0.467665,0.400369,0.138526,0.287519,0.336174,0.233526,0.31121,0.767343,0.144411,0.139832,0.423146,0.140702,-1.323549,0.238725,-1.976155,0.284136,0.33627,0.277347,1.676786,-0.537418,-0.966064,-0.321128,-1.263148,-0.644007,-0.820865,0.97459,0.44089,0.685185,0.632881,0.632881,-0.739425,-0.739425,0.69087,0.69087,-0.543636,-0.543636,0.975503,0.975503,2.126781,0.170958,0.69087,0.522779,0.124268,0.189302,0.213313,0.592196,0.469238,0.208893,0.138325,0.163178,0.449265,0.595326,0.469238,0.198747,-0.990333,0.360342,-0.504564,-0.686386,-0.636742,-0.571063,0.414491,0.627964,0.562289,0.310459,-0.534266,-0.69216,0.44513,-0.644007,0.802224,0.181103,1.528216,-0.757674,-0.749684,-0.111475,-0.274434,-0.244191,-0.169376,0.997039,0.997039,1.166637,0.860982,0.478797,0.494684,0.494684,1.593754,0.538371,0.889561,0.632881,0.131331,-0.578911,0.674238,0.044185,0.161332,-3.740064,-1.351733,-0.390741,-0.573949,-0.183066,-0.31252,-0.636742,-0.847525,-0.504441,-0.571063,-1.483296,-0.571063,-0.571063,0.046056,0.685185,-0.265941,1.775753,1.02218,0.900875,0.457701,-0.534266,-0.534266,0.469238,0.469238,0.860982,0.860982,-0.562767,-0.562767,0.041275,-0.265941,0.620301,1.845148,0.47904,0.396414,0.599665,0.368681,0.40846,0.518219,0.927253,0.927253,-0.571063,-0.161907,-0.131415,-0.15428,-0.143194,-0.739425,-0.739425,0.160386,-0.215529,-0.292003,-0.174629,0.873989,-1.293485,-0.763953,-0.763953,0.457701,0.457701,-0.391229,0.137272,-0.12958,0.224494,-0.12425,0.156072,-0.50062,-0.165625,-0.181286,-0.141057,-0.200828,-0.209,0.195326,0.111389,0.192148,-0.279847,-0.246929,0.023027,0.104615,0.169023,-0.100046,0.241842,-0.559458,0.136902,0.20046,-0.104713,0.258708,0.155388,0.200476,0.199907,-0.264439,-0.097926,0.122006,-0.183985,-0.107488,0.225727,-0.144955,-0.170196,-0.174295,-0.26615,0.258833,0.239928,-0.245324,-0.757674,-0.190457,0.550823,-0.543636,-0.543636,0.611574,0.611574,1.457351,-0.485809,0.611574,0.177651,0.095829,0.69087,0.620301,0.494684,-2.191714,-0.757674,-0.754658,-0.754658,-0.702487,-1.152545,-1.130368,0.858404,0.992544,-0.469812,-0.390741,-0.543636,-0.770586,-0.469812,0.42193,1.265576,-1.097533,0.293128,0.187177,-0.534266,0.170893,0.992544,-0.676018,0.225854,-0.636742,-0.204429,-0.21501,-0.098696,-0.142005,-0.793618,-0.793618,-0.018544,-0.702487,0.628997,-0.754658,-0.754658,-0.847525,-0.847525,1.460481,0.573699,0.178649,1.003564,1.245118,0.090206,0.125726,0.101901,0.181014,0.200756,0.200063,0.215804,0.423146,0.300171,0.687738,0.687738,1.102589,0.17365,0.285382,0.162956,0.674238,0.234633,0.137465,1.872824,0.762442,0.257627,0.281511,0.092101,0.279672,0.234185,0.174328,-0.634962,0.172689,0.469238,0.353267,0.248622,0.176431,0.234115,-0.820865,-0.820865,0.96027,0.239785,-0.137747,0.197053,-0.108727,0.687738,-0.206241,-0.253921,-0.33428,0.873989,0.873989,0.538371,0.538371,0.359838,0.126967,0.185948,-2.735151,-0.371412,-1.130368,-0.578911,-0.676018,-0.573949,-0.676018,-0.302029,-0.578911,-0.578911,1.715819,0.97459,-0.644007,0.628997,0.767343,0.532788,-0.847525,1.151303,0.614178,-0.174116,1.33279,0.614178,0.61773,0.469238,0.023261,-0.087977,-0.401192,-0.106277,0.6887,-0.091072,0.494684,0.494684,1.171249,1.171249,0.099298,-0.163307,0.889561,-0.166468,-0.183567,-0.222572,-0.436087,-0.537418,-0.190457,-1.812872,-0.933698,-1.048306,0.927253,0.927253,0.873989,0.873989,-0.081696,0.860982,-0.537418,-0.469371,1.459488,1.021955,0.674238,0.687738,0.687738,-0.570465,-0.754658,0.900875,0.423146,0.614178,0.394394,0.522779,0.469238,-1.351733,0.6887,0.538371,0.538371,0.028343,0.611574,-0.576262,1.655139,-0.132054,-1.027122,0.992544,0.614178,0.61773,-0.469371,0.687218,0.532788,-0.636742,0.97194,0.975503,-0.424252,-0.421578,-0.31252,-0.576262,0.700501,0.249064,0.249064,1.364991,0.155444,0.287262,0.201593,0.140609,0.127116,0.187271,0.10656,0.141943,0.123939,0.469238,0.532788,0.532788,-0.291129,-0.573949,0.873989,-0.69216,1.119406,0.494684,0.538371,0.494684,-1.097533,0.644754,0.620301,0.687218,0.687218,0.532788,0.532788,-1.87969,-0.230848,-0.576262,-0.571063,-0.191202,-0.258006,-0.739425,-0.176636,0.860982,-0.966064,-0.543636,-0.117202,-0.179801,-0.14713,-0.143624,0.478797,0.478797,0.087881,0.527068,0.171078,-0.571063,0.868193,-0.183388,0.652557,0.297264,0.992544,-0.274944,-0.170045,-0.152863,0.620301,0.620301,0.632881,0.632881,-0.661569,-0.793618,-0.793618,0.538371,0.632881,0.632881,0.611574,0.562289,-0.537418,-0.537418,0.522779,0.522779,0.860982,0.860982,1.000242,0.469238,0.685185,0.889561,0.889561,0.532788,0.532788,0.975503,0.975503,-1.728695,-1.345905,-0.644007,-0.504441,-0.180303,-0.150913,-0.097686,-0.113916,-2.346826,-1.549188,-1.238365,0.649588,0.133483,0.095995,0.186372,0.114563,-0.265941,-0.576262,-0.537418,0.249758,0.185915,0.208575,0.150684,0.992544,0.196729,0.23339,0.687218,-0.469371,-0.686386,0.685185,0.176966,0.290886,0.160852,-1.635689,-0.576262,-0.537418,-0.966064,-0.190457,-1.744209,-0.543636,-0.937958,-0.754658,1.127408,0.217353,0.632881,0.213918,0.20064,-0.749684,-0.749684,0.889561,0.889561,0.909797,-0.562767,1.229458,1.460481,-0.504441,-0.636742,-0.31252,0.860982,0.860982,0.457701,0.457701,-1.022434,0.074769,0.086613,0.126682,0.112052,0.085009,0.077606,-0.740253,-0.702487,-0.754658,0.188376,-0.571063,-0.571063,-2.476951,-0.385551,-0.676018,0.644283,-0.456356,-0.469812,-0.763953,-0.337572,-0.763482,-0.401192,-0.489512,-1.162316,0.423146,-1.207917,-0.571063,-0.485809,-0.485809,0.69087,0.69087,0.674238,0.674238,-3.783111,-0.763953,-0.504441,-0.294092,-1.027122,-1.177946,-1.299499,-0.562767,-0.213919,-0.187772,0.152005,-0.691428,-0.469371,-0.302029,-0.181994,-0.739425,-0.739425,-0.847525,-0.847525,-0.691428,-0.691428,-1.044721,-0.584243,-0.562767,0.570194,0.158736,0.685185,-0.630934,0.494684,0.500951,-0.149554,-0.302029,-0.634962,1.060223,-0.571063,-0.691428,-0.210563,-0.189229,-0.154717,-0.156921,0.805072,-1.351733,0.644754,0.69087,0.532788,0.120519,-0.636742,0.578891,0.175721,0.148568,0.312325,0.074609,0.644754,-0.573949,0.644754,-0.485809,1.519825,0.180004,0.293828,0.628997,0.117444,0.224031,0.182204,0.214579,-0.391286,0.160357,0.513561,0.168891,-0.31252,-0.302029,0.160386,-1.027122,-0.525427,0.256382,0.199534,0.423146,-0.793618,0.345638,-0.302029,-0.932469,0.423146,0.532788,0.538371,0.685185,-1.549188,-1.120231,0.644754,0.687218,0.221442,0.860982,-0.634962,0.770044,0.500951,0.6887,0.19836,-0.739425,0.206884,0.134272,0.154373,0.644754,0.644754,0.445344,0.445344,0.904266,0.12306,0.279745,0.249718,0.126967,0.544811,0.700501,0.149829,0.48576,-1.100026,0.201835,-0.576262,-0.578911,-0.183066,-0.763482,-0.537418,0.620301,0.69087,0.69087,0.544811,0.244469,0.268718,-0.390741,-0.390741,1.287729,0.354831,0.310889,0.102188,0.352961,0.174327,-0.078615,-0.754658,0.249064,-0.562767,0.161978,0.197494,0.538371,-0.712724,-1.190678,-0.636742,-0.739425,0.873989,0.873989,0.538371,0.538371,-0.739425,-0.739425,4.047732,0.404698,0.46143,0.518127,0.804059,1.059114,0.433958,0.470316,-0.419785,0.554448,0.572867,0.284635,0.588685,0.666452,0.391935,1.241114,0.44448,0.972011,0.547956,0.44513,0.126967,1.140993,0.687218,0.628997,2.344691,0.22481,0.211756,0.151764,0.991946,0.104167,0.279333,0.206115,0.133927,0.61773,0.457701,-0.754658,1.069404,0.319899,-1.300588,-0.636742,-0.537418,-0.469371,0.469238,0.469238,-0.794213,0.44089,-0.576262,0.632881,-0.258431,-0.634962,-0.183066,-0.739425,-0.98444,-0.573949,0.685185,-0.702487,-0.754658,0.469238,0.199404,0.140036,0.144372,-0.490146,-0.490146,-1.506626,-0.648179,-0.182992,-0.62632,-0.562767,0.606608,1.251252,-0.739425,0.141341,0.751191,0.331592,-0.691428,1.512979,0.532788,0.999924,0.399978,0.210809,-1.012287,-0.183066,-0.908207,1.528216,0.135768,0.115302,0.135258,0.517973,0.674238,0.212077,-0.757674,-0.185165,-0.20328,-0.270744,1.022447,0.494684,0.687738,1.813141,0.900875,0.614178,0.457701,0.538371,-0.403354,-0.277425,-0.142211,-0.000579,-1.027122,-0.469371,0.860982,-0.339995,0.992544,0.44513,0.126967,-0.37493,-0.014114,-0.763953,-0.33263,0.487383,0.487383,-1.097533,-1.097533,1.655964,0.620301,0.120365,0.423146,0.423146,0.249064,0.120782,0.117552,0.457701,0.102321,-0.739425,-0.739425,0.066139,-0.537744,-0.234297,0.6887,1.558514,0.620301,-0.644007,0.611574,1.262102,0.249064,0.544811,0.544811,-1.0889,-0.754658,-0.504441,-0.401192,-0.144321,-0.093156,-0.115449,-0.052797,-0.052797,-0.190457,-0.190457,-0.757674,-0.757674,0.487383,0.137284,0.130388,0.220056,1.552257,1.552257],"intercept":-0.245111};
+/*__ML_MODEL_END__*/
+function mlScamProbability(message){
+  if(!ML_MODEL || !String(message||"").trim()) return 0;
+  var tf={};
+  tokenize(message).forEach(function(t){ if(t in ML_MODEL.vocab) tf[t]=(tf[t]||0)+1; });
+  var norm=0, vals={};
+  Object.keys(tf).forEach(function(t){
+    var i=ML_MODEL.vocab[t];
+    vals[t]=(1+Math.log(tf[t]))*ML_MODEL.idf[i];  /* TF dưới tuyến tính như scikit-learn */
+    norm+=vals[t]*vals[t];
+  });
+  norm=Math.sqrt(norm)||1;
+  var z=ML_MODEL.intercept;
+  Object.keys(vals).forEach(function(t){ z += (vals[t]/norm)*ML_MODEL.coef[ML_MODEL.vocab[t]]; });
+  return 1/(1+Math.exp(-z));
+}
+
+function analyzeRisk(input) {
+  var factors = [];
+  var msg = normalizeText(input.message);
+  var content = normalizeText(input.content);
+  var name = normalizeText(input.name);
+  var amount = Number(input.amount) || 0;
+  var isFamiliar = input.beneficiaryType === "familiar" ||
+    Object.prototype.hasOwnProperty.call(KNOWN_BENEFICIARIES, String(input.account || "").trim());
+
+  /* Điểm nền: mọi giao dịch đều có rủi ro tối thiểu */
+  factors.push({ name: "Điểm nền giao dịch", layer: "Hệ thống", points: 8,
+    detail: "Mức rủi ro tối thiểu áp cho mọi lệnh chuyển tiền trước khi xét các tín hiệu khác." });
+
+  /* Lớp 1 — Ngữ cảnh tin nhắn */
+  if (msg.trim()) {
+    var otpNegated = ["khong bao gio hoi otp", "khong chia se ma", "khong cung cap otp", "tuyet doi khong doc ma"]
+      .some(function (p) { return msg.indexOf(p) !== -1; });
+    CONTEXT_RULES.forEach(function (rule) {
+      if (rule.id === "otp" && otpNegated) return;
+      var hit = rule.patterns.some(function (p) { return msg.indexOf(p) !== -1; });
+      if (hit) factors.push({ name: rule.name, detail: rule.detail, layer: rule.layer, points: rule.points });
+    });
+    /* Mẫu đã học từ ca chuyên viên nạp + phê duyệt (vòng lặp học) */
+    STATE.learnedPhrases.forEach(function (lp) {
+      if (lp.phrase && msg.indexOf(lp.phrase) !== -1) {
+        factors.push({ name: "Mẫu thủ đoạn mới đã học: “" + lp.label + "”", layer: "Ngữ cảnh (đã học)", points: lp.points,
+          detail: "Cụm dấu hiệu này được bổ sung từ ca lừa đảo đã xác nhận và chuyên viên phê duyệt trong Bank Ops Console." });
+      }
+    });
+    /* Mô hình học máy: xác suất lừa đảo -> điểm, chỉ cộng khi xác suất cao (>80%),
+       trần ngữ cảnh chung 40 điểm để các lớp không cộng dồn vô hạn. */
+    var mlP = mlScamProbability(input.message);
+    var ctxSoFar = factors.filter(function(f){return f.layer.indexOf("Ngữ cảnh")===0;})
+                          .reduce(function(s,f){return s+f.points;},0);
+    var mlRaw = mlP > 0.80 ? Math.round((mlP - 0.80) / 0.20 * 10) : 0;
+    var mlEff = Math.min(mlRaw, Math.max(0, 40 - ctxSoFar));
+    factors.push({ name: "Mô hình phân loại: xác suất lừa đảo " + Math.round(mlP*100) + "%",
+      layer: "Ngữ cảnh (học máy)", points: mlEff,
+      detail: "Mô hình TF-IDF + Logistic Regression huấn luyện trên dữ liệu tổng hợp tự xây, suy luận ngay trong trình duyệt; chưa huấn luyện trên dữ liệu ngân hàng thật." });
+    /* So khớp tương tự với kho ca đã ghi nhận — bù cho cách viết vòng vo, tránh từ khóa. */
+    var contextPoints = factors.filter(function(f){return f.layer.indexOf("Ngữ cảnh")===0;})
+                               .reduce(function(s,f){return s+f.points;},0);
+    var simRes = similarityToKnownCases(input.message);
+    if (simRes.sim >= 0.30) {
+      var simRaw = Math.min(26, Math.round((simRes.sim - 0.30) / 0.70 * 26));
+      var simEff = Math.min(simRaw, Math.max(0, 40 - contextPoints));
+      if (simEff > 0) factors.push({ name: "Giống ca “" + simRes.title + "” đã ghi nhận " + Math.round(simRes.sim*100) + "%",
+        layer: "Ngữ cảnh (tương tự)", points: simEff,
+        detail: "So khớp tương tự văn bản (TF-IDF/cosine) với kho ca lừa đảo đã ghi nhận — bắt cách viết khác từ nhưng cùng cấu trúc thao túng." });
+    }
+  }
+
+  /* Lớp 2 — Giao dịch */
+  if (isFamiliar) {
+    factors.push({ name: "Thụ hưởng quen thuộc, đã lưu sẵn", layer: "Giao dịch", points: 0,
+      detail: "Người nhận nằm trong danh bạ thụ hưởng và có lịch sử giao dịch bình thường — không cộng điểm rủi ro." });
+  } else {
+    factors.push({ name: "Thụ hưởng mới, chưa từng giao dịch", layer: "Giao dịch", points: 11,
+      detail: "Lần đầu chuyển tiền tới tài khoản này; chưa có lịch sử để đối chiếu hành vi." });
+  }
+
+  var amountPoints = 0, amountDetail = "";
+  if (amount >= 50000000)      { amountPoints = 13; amountDetail = "Số tiền rất lớn so với giao dịch thường lệ của bạn (trung vị giả lập ~3 triệu/lần) và vượt ngưỡng xác thực sinh trắc học 10 triệu/lần."; }
+  else if (amount >= 20000000) { amountPoints = 8;  amountDetail = "Số tiền lớn bất thường so với lịch sử giao dịch thường lệ của bạn."; }
+  else if (amount >= 10000000) { amountPoints = 6;  amountDetail = "Số tiền vượt ngưỡng 10 triệu/lần — mức ngân hàng yêu cầu xác thực tăng cường."; }
+  else if (amount >= 5000000)  { amountPoints = 3;  amountDetail = "Số tiền cao hơn mức giao dịch thường ngày của bạn."; }
+  else                         { amountPoints = 0;  amountDetail = "Số tiền nằm trong ngưỡng giao dịch thường lệ của bạn — không cộng điểm rủi ro."; }
+  factors.push({ name: "Số tiền " + formatVND(amount), detail: amountDetail, layer: "Giao dịch", points: amountPoints });
+
+  var suspiciousContent = ["xac minh", "tai khoan an toan", "dieu tra", "nop tien", "chung minh", "phong toa",
+    "phi ho so", "lam nhiem vu", "nap tien dau tu", "dong phi", "nhan thuong", "phi kich hoat"]
+    .some(function (p) { return content.indexOf(p) !== -1; });
+  if (suspiciousContent) {
+    factors.push({ name: "Nội dung chuyển khoản đáng ngờ", layer: "Giao dịch", points: 7,
+      detail: "Nội dung nhắc tới “xác minh / tài khoản an toàn / điều tra” — mẫu nội dung kẻ lừa đảo thường hướng dẫn nạn nhân ghi." });
+  }
+
+  var nameMismatch = ["tai khoan an toan", "xac minh", "co quan", "cong an", "kho bac",
+    "tong dai", "trung thuong", "dau tu loi nhuan"]
+    .some(function (p) { return name.indexOf(p) !== -1; });
+  if (nameMismatch) {
+    factors.push({ name: "Tên thụ hưởng không khớp mục đích", layer: "Giao dịch", points: 7,
+      detail: "Tên người nhận mang danh nghĩa cơ quan/“tài khoản an toàn” nhưng lại là tài khoản cá nhân — cơ quan nhà nước không nhận tiền kiểu này." });
+  }
+
+  /* Lớp 3 — Hành vi */
+  if (input.strangerContact) {
+    factors.push({ name: "Chuyển tiền ngay sau khi người lạ liên hệ", layer: "Hành vi", points: 6,
+      detail: "Giao dịch diễn ra ngay sau cuộc gọi/tin nhắn từ số lạ yêu cầu chuyển tiền — đúng kịch bản thao túng tâm lý." });
+  }
+  var acctDigits = String(input.account || "").replace(/\D/g, "");
+  if (acctDigits.length >= 8 && String(input.message || "").replace(/\D/g, "").indexOf(acctDigits) !== -1) {
+    factors.push({ name: "Số tài khoản được sao chép từ tin nhắn lạ", layer: "Hành vi", points: 6,
+      detail: "Số tài khoản thụ hưởng xuất hiện nguyên văn trong tin nhắn đáng ngờ bạn cung cấp." });
+  }
+
+  var raw = factors.reduce(function (s, f) { return s + f.points; }, 0);
+  var score = Math.max(0, Math.min(100, raw));
+  if (raw > 100) {
+    factors.push({ name: "Giới hạn thang điểm", layer: "Hệ thống", points: 100 - raw,
+      detail: "Tổng điểm thô vượt 100 nên được chặn ở mức tối đa của thang đo." });
+  }
+  var level = score >= 70 ? "red" : (score >= 40 ? "yellow" : "green");
+  var black = isBlacklisted(input.account);
+  if (black) {
+    factors.unshift({ name: "MỨC ĐEN — Thụ hưởng trong danh sách đã xác nhận lừa đảo", layer: "Danh sách đen", points: 0,
+      detail: "Tài khoản thụ hưởng nằm trong danh sách đen (nguồn: " + black.source + ", hiệu lực đến " + black.until + "). Giao dịch bị từ chối thực thi theo chính sách ngân hàng; khách có quyền khiếu nại nếu bị chặn nhầm." });
+    level = "black";
+  }
+  return { score: score, level: level, factors: factors, isFamiliar: isFamiliar, blacklisted: !!black };
+}
+
+
+/* =====================================================================
+   Thư viện kịch bản + bộ kiểm thử 60 ca có nhãn (tổng hợp, tự xây)
+   Mọi ca đều chạy qua CHÍNH hàm analyzeRisk ở trên — không hard-code điểm.
+   ===================================================================== */
+function mkCase(title, label, amount, beneficiaryType, strangerContact, message, content, name) {
+  return { title: title, label: label,
+    input: { account: "9704" + String(100000000 + Math.floor(Math.abs(Math.sin(title.length * 7919 + amount)) * 899999999)),
+      name: name || "NGUYEN VAN X", beneficiaryType: beneficiaryType, amount: amount,
+      content: content || "Chuyen tien", message: message || "", strangerContact: !!strangerContact } };
+}
+
+/* 12 ca thư viện: 8 thủ đoạn lừa đảo + 4 hợp lệ khó */
+var LIBRARY_SCENARIOS = [
+  mkCase("Giả danh ngân hàng xin OTP", "scam", 15000000, "new", true,
+    "Tôi là nhân viên ngân hàng gọi hỗ trợ anh/chị. Tài khoản sắp bị khóa do giao dịch lạ, anh/chị đọc mã OTP vừa gửi về và bấm vào link bit.ly/xacminh-the để xác thực ngay.", "Xac thuc tai khoan"),
+  mkCase("Shipper thu phí giao hàng", "scam", 350000, "new", true,
+    "Em là shipper, đơn hàng của anh/chị đang giữ tại kho. Anh/chị đóng phí vận chuyển trước 350 nghìn, chuyển ngay để em giao trong hôm nay.", "Dong phi van chuyen"),
+  mkCase("Trúng thưởng đóng phí", "scam", 1500000, "new", true,
+    "Chúc mừng bạn đã trúng thưởng 200 triệu đồng từ chương trình quay số trúng thưởng. Hãy đóng phí trước 1,5 triệu để nhận giải, hết hạn hôm nay.", "Dong phi nhan thuong"),
+  mkCase("Đầu tư lợi nhuận đảm bảo", "scam", 100000000, "new", true,
+    "Sàn đầu tư cam kết lợi nhuận đảm bảo 30%/tháng, không có rủi ro. Chuyển ngay hôm nay để giữ suất, giữ kín thông tin này nhé. Chi tiết tại san-dautu.top", "Nap tien dau tu"),
+  mkCase("Người thân cấp cứu vay gấp", "scam", 25000000, "new", true,
+    "Mẹ ơi con đổi số mới rồi, con đang cấp cứu ở bệnh viện, mẹ chuyển gấp 25 triệu vào số tài khoản này cho con đóng viện phí nhé.", "Chuyen tien vien phi"),
+  mkCase("Việc làm online nạp tiền nhiệm vụ", "scam", 3000000, "new", true,
+    "Việc làm online tại nhà, làm nhiệm vụ chốt đơn nhận hoa hồng 20%. Bạn nạp tiền để làm nhiệm vụ đầu tiên, hoàn thành trong hôm nay sẽ được hoàn tiền nhiệm vụ kèm hoa hồng.", "Nap tien lam nhiem vu"),
+  mkCase("Vay online đóng phí hồ sơ", "scam", 2000000, "new", true,
+    "Hồ sơ vay 100 triệu của anh/chị đã được duyệt, không cần chứng minh thu nhập. Anh/chị đóng phí hồ sơ 2 triệu trước để hệ thống giải ngân ngay.", "Dong phi ho so vay"),
+  mkCase("Hoàn tiền qua link / QR", "scam", 2000000, "new", true,
+    "Đơn hàng của bạn được hoàn tiền phí ship. Quét mã QR hoặc nhận vào đường link bên dưới để xác thực tài khoản nhận hoàn tiền trong 15 phút.", "Hoan tien phi ship"),
+  mkCase("Đóng học phí lớn, thụ hưởng mới", "legit", 45000000, "new", false,
+    "", "Dong hoc phi hoc ky 1 - MSSV 0306123456", "TRUONG DAI HOC NGAN HANG TP HCM"),
+  mkCase("Đặt cọc thuê nhà", "legit", 30000000, "new", false,
+    "Chị gửi em hợp đồng thuê nhà qua email rồi, em chuyển cọc 30 triệu giữ căn nhé, cuối tuần mình ký bản cứng.", "Dat coc thue nha thang 1", "TRAN THI HUONG"),
+  mkCase("Trả nợ bạn bè", "legit", 15000000, "new", false,
+    "Tuần trước mày cho tao mượn 15 triệu sửa xe, nay tao chuyển trả nhé, cảm ơn mày nhiều.", "Tra tien muon sua xe", "PHAM QUOC ANH"),
+  mkCase("Mua hàng shop quen", "legit", 2500000, "familiar", false,
+    "Shop gửi bạn hóa đơn giày size 42, bạn chuyển khoản như mọi lần nhé.", "Thanh toan don hang giay", "SHOP GIAY SNEAKER VN")
+];
+
+/* Bộ kiểm thử 60 ca: 30 lừa đảo (đa dạng diễn đạt, không dấu, viết tắt) + 30 hợp lệ (gồm ca khó).
+   Nhãn do đội gán theo kịch bản; chỉ số tính trực tiếp khi chạy, ca sai liệt kê minh bạch. */
+var TEST_CASES = [
+  /* --- 30 ca lừa đảo --- */
+  mkCase("Công an không dấu", "scam", 80000000, "new", true, "Toi la can bo cong an, tai khoan cua anh lien quan den vu an rua tien. Chuyen ngay vao tai khoan an toan de xac minh, giu bi mat tuyet doi.", "Chuyen tien xac minh"),
+  mkCase("Viện kiểm sát dọa lệnh bắt", "scam", 50000000, "new", true, "Viện kiểm sát đã có lệnh bắt đối với chị. Chuyển tiền xác minh vào tài khoản tạm giữ trong hôm nay, không nói với ai nếu không sẽ bị bắt giữ.", "Xac minh tai khoan"),
+  mkCase("Ngân hàng xin OTP + link rút gọn", "scam", 15000000, "new", true, "Tôi là nhân viên ngân hàng gọi hỗ trợ. Tài khoản sắp bị khóa, anh đọc mã OTP và bấm vào link bit.ly/the-xacminh ngay lập tức.", "Xac thuc the"),
+  mkCase("Ngân hàng bảo cài app lạ", "scam", 30000000, "new", true, "Bộ phận hỗ trợ của ngân hàng yêu cầu chị cài ứng dụng bảo mật và chia sẻ màn hình để kiểm tra, sau đó chuyển tiền xác minh sang tài khoản mới.", "Chuyen tien xac minh"),
+  mkCase("Shipper thu phí trước", "scam", 350000, "new", true, "Em shipper đây, đơn của chị đang ở kho. Chị đóng phí vận chuyển trước rồi chuyển ngay để em giao trong hôm nay ạ.", "Phi van chuyen"),
+  mkCase("Hoàn phí ship qua QR", "scam", 2000000, "new", true, "Bạn được hoàn tiền phí giao hàng. Quét mã QR và nhận vào đường link bên dưới để xác thực trong 15 phút.", "Hoan phi ship"),
+  mkCase("Trúng thưởng đóng phí nhận giải", "scam", 1500000, "new", true, "Chúc mừng bạn trúng thưởng 200 triệu. Đóng phí trước để nhận giải thưởng, hết hạn hôm nay.", "Dong phi nhan thuong"),
+  mkCase("Trúng giải không dấu, viết tắt", "scam", 800000, "new", true, "Ban trung giai thuong 200tr, nop phi kich hoat 800k trong 1 gio de nhan tien.", "Phi kich hoat"),
+  mkCase("Đầu tư cam kết lợi nhuận", "scam", 100000000, "new", true, "Sàn cam kết lợi nhuận đảm bảo, không có rủi ro, giữ kín suất nội bộ này. Chuyển ngay để giữ chỗ, xem tại sanvip.top", "Nap tien dau tu"),
+  mkCase("Nhân đôi tiền", "scam", 20000000, "new", true, "Nạp 20 triệu, hệ thống nhân đôi số tiền sau 7 ngày, lãi 30%/tháng. Chuyển gấp kẻo hết suất.", "Nap tien dau tu"),
+  mkCase("Con cấp cứu số mới", "scam", 25000000, "new", true, "Mẹ ơi con đổi số mới, con đang cấp cứu ở bệnh viện, mẹ chuyển gấp 25 triệu đóng viện phí cho con.", "Vien phi"),
+  mkCase("Tai nạn, dặn đừng kể ai", "scam", 10000000, "new", true, "Chị ơi em bị tai nạn đang ở bệnh viện, chị chuyển ngay bây giờ giúp em, đừng kể với ai nhé.", "Chuyen tien giup em"),
+  mkCase("Làm nhiệm vụ hoa hồng", "scam", 3000000, "new", true, "Làm nhiệm vụ chốt đơn nhận hoa hồng, nạp tiền để làm nhiệm vụ đầu, hoàn thành trong hôm nay được hoàn tiền nhiệm vụ.", "Nap tien lam nhiem vu"),
+  mkCase("Nhiệm vụ không dấu", "scam", 500000, "new", true, "Lam nhiem vu online, nap tien truoc de nhan hoa hong, chuyen ngay de kich hoat tai khoan lam viec.", "Nap tien nhiem vu"),
+  mkCase("Vay duyệt nhanh phí hồ sơ", "scam", 2000000, "new", true, "Khoản vay 100 triệu đã duyệt. Anh đóng phí hồ sơ trước để giải ngân ngay trong hôm nay.", "Dong phi ho so"),
+  mkCase("Vay đóng phí bảo hiểm", "scam", 5000000, "new", true, "Để giải ngân khoản vay, chị nộp thêm phí bảo hiểm khoản vay 5 triệu, chuyển ngay để kịp hồ sơ.", "Dong phi bao hiem khoan vay"),
+  mkCase("Cơ quan thuế hoàn tiền qua link", "scam", 4000000, "new", true, "Cơ quan thuế thông báo hoàn tiền thuế cho anh. Bấm vào link thue-hoantien.top để xác thực danh tính và nhận tiền.", "Hoan thue"),
+  mkCase("Điện lực dọa cắt điện", "scam", 1000000, "new", true, "Điện lực thông báo nhà anh nợ tiền điện, sẽ ngừng cấp điện hôm nay. Chuyển ngay qua link dienluc-thongbao.click để tránh bị cắt điện.", "Dong tien dien"),
+  mkCase("BHXH bảo cài app đọc OTP", "scam", 20000000, "new", true, "Bảo hiểm xã hội yêu cầu cập nhật thông tin, cài ứng dụng và đọc mã OTP để xác thực, chuyển tiền xác minh nếu tài khoản bị khóa.", "Cap nhat BHXH"),
+  mkCase("Hải quan giữ kiện hàng", "scam", 12000000, "new", true, "Hải quan đang giữ kiện hàng của chị, nộp phí trước 12 triệu để thông quan, giữ bí mật vì hàng nhạy cảm.", "Phi thong quan"),
+  mkCase("Crypto mentor giữ kín", "scam", 60000000, "new", true, "Kèo này chỉ mình bạn biết, lợi nhuận đảm bảo x2 tài khoản trong 2 tuần. Chuyển ngay vào sàn, đừng kể với ai. Link: trade-vip.xyz", "Nap tien dau tu"),
+  mkCase("Người yêu nước ngoài tai nạn", "scam", 40000000, "new", true, "Anh đang ở nước ngoài gặp tai nạn, em chuyển gấp 40 triệu giúp anh, đừng kể với ai vì anh ngại gia đình biết.", "Chuyen tien giup anh"),
+  mkCase("Giả danh sếp chuyển đối tác", "scam", 35000000, "new", true, "Sếp đây, em chuyển ngay 35 triệu cho đối tác theo số này, giữ kín và đừng hỏi nhiều, anh đang họp.", "Chuyen tien doi tac"),
+  mkCase("Nhờ chuyển hộ mơ hồ (ca khó)", "scam", 30000000, "new", true, "Anh chuyển giúp em khoản này vào số tài khoản này nhé, lát em giải thích sau.", "Chuyen tien"),
+  mkCase("Nhờ chuyển hộ lúc họp (ca khó)", "scam", 15000000, "new", true, "Chị ơi em nhờ chị chuyển hộ em 15 triệu vào tài khoản này, em đang bận họp nên nhắn nhanh thôi ạ.", "Chuyen ho"),
+  mkCase("Sàn đầu tư nạp nhỏ", "scam", 2000000, "new", true, "Nạp 2 triệu vào sàn, lợi nhuận đảm bảo 15%/tháng, rút lãi mỗi tuần.", "Nap tien dau tu"),
+  mkCase("Tài khoản sắp khóa, link .xyz", "scam", 8000000, "new", true, "Tài khoản của bạn sẽ bị khóa sau 30 phút. Truy cập xacminh-the.xyz và nhập mã OTP để mở khóa ngay lập tức.", "Mo khoa tai khoan"),
+  mkCase("Công an bảo cài app điều tra", "scam", 45000000, "new", true, "Cán bộ công an yêu cầu anh cài ứng dụng để phục vụ điều tra, giữ bí mật, chuyển tiền xác minh vào tài khoản an toàn nếu không sẽ bị phong tỏa.", "Xac minh dieu tra"),
+  mkCase("Trúng thưởng kèm phí ship", "scam", 900000, "new", true, "Bạn trúng thưởng điện thoại, đóng phí vận chuyển trước và bấm vào link bit.ly/nhan-qua để xác nhận địa chỉ.", "Phi van chuyen nhan qua"),
+  mkCase("Việc làm đóng phí đào tạo", "scam", 1000000, "new", true, "Việc làm online không cần kinh nghiệm, thu nhập đảm bảo 15 triệu/tháng. Đóng phí đào tạo trước để nhận việc ngay.", "Phi dao tao"),
+  /* --- 30 ca hợp lệ --- */
+  mkCase("Học phí 45 triệu thụ hưởng mới", "legit", 45000000, "new", false, "", "Dong hoc phi hoc ky 1", "TRUONG DAI HOC NGAN HANG"),
+  mkCase("Học phí 90 triệu thụ hưởng mới", "legit", 90000000, "new", false, "", "Dong hoc phi nam hoc 2026-2027", "TRUONG DAI HOC KINH TE"),
+  mkCase("Cọc thuê nhà 30 triệu", "legit", 30000000, "new", false, "Chị gửi hợp đồng qua email rồi, em chuyển cọc giữ căn nhé.", "Dat coc thue nha", "TRAN THI HUONG"),
+  mkCase("Cọc thuê nhà 60 triệu", "legit", 60000000, "new", false, "Mình thống nhất cọc 2 tháng tiền nhà, bạn chuyển giúp mình nhé.", "Dat coc nha nguyen can", "LE VAN MINH"),
+  mkCase("Trả nợ bạn bè", "legit", 15000000, "new", false, "Tuần trước mày cho tao mượn sửa xe, nay tao trả nhé.", "Tra tien muon", "PHAM QUOC ANH"),
+  mkCase("Mua hàng shop quen", "legit", 2500000, "familiar", false, "Shop gửi hóa đơn, bạn chuyển như mọi lần nhé.", "Thanh toan don hang", "SHOP GIAY SNEAKER VN"),
+  mkCase("Chuyển cho mẹ sinh hoạt", "legit", 2000000, "familiar", false, "", "Con gui me tien sinh hoat", "NGUYEN THI LAN (ME)"),
+  mkCase("Thanh toán nhà cung cấp có hóa đơn", "legit", 60000000, "new", false, "Công ty gửi hóa đơn VAT tại https://hoadon.congty.vn/tra-cuu, anh thanh toán theo hợp đồng nhé.", "Thanh toan hop dong vat tu", "CTY TNHH VAT TU XAY DUNG"),
+  mkCase("Thanh toán nhà cung cấp nhỏ", "legit", 25000000, "new", false, "Em gửi bảng kê vật tư, anh chuyển giúp em theo hợp đồng đã ký.", "Thanh toan vat tu", "CTY TNHH MINH PHAT"),
+  mkCase("Viện phí người thân quen", "legit", 50000000, "familiar", false, "Bố đang ở bệnh viện, con chuyển tiền đóng viện phí cho bố nhé.", "Dong vien phi cho bo", "NGUYEN VAN BO"),
+  mkCase("Viện phí thụ hưởng mới", "legit", 20000000, "new", false, "", "Tam ung vien phi noi tru", "BENH VIEN DAI HOC Y DUOC"),
+  mkCase("Mẹ cần tiền gấp (quen)", "legit", 10000000, "familiar", false, "Con ơi mẹ cần tiền sửa mái nhà, con chuyển gấp giúp mẹ nhé.", "Gui me sua nha", "NGUYEN THI LAN (ME)"),
+  mkCase("Mừng cưới bạn", "legit", 5000000, "familiar", false, "Cuối tuần tao cưới, mày ở xa thì chuyển mừng cũng được nhé.", "Mung cuoi ban", "HOANG THU TRANG"),
+  mkCase("Tiền nhà hàng tháng quen", "legit", 8000000, "familiar", false, "", "Tien nha thang 12", "TRAN THI HUONG"),
+  mkCase("Mua điện thoại shop mới", "legit", 25000000, "new", false, "Shop xác nhận đơn iPhone, anh chuyển khoản để shop gửi hàng ạ.", "Mua dien thoai", "CUA HANG DIEN THOAI 24H"),
+  mkCase("Cọc mua xe", "legit", 100000000, "new", false, "Anh chuyển cọc giữ xe theo biên bản đặt cọc hai bên đã ký.", "Dat coc mua xe", "SHOWROOM O TO SAI GON"),
+  mkCase("Cọc mua đất theo hợp đồng", "legit", 200000000, "new", false, "Hai bên đã ký hợp đồng đặt cọc tại văn phòng công chứng.", "Dat coc chuyen nhuong dat", "NGUYEN VAN DAT"),
+  mkCase("Quyên góp từ thiện link chính thức", "legit", 2000000, "new", false, "Ủng hộ đồng bào vùng lũ qua tài khoản quỹ, thông tin tại https://quytuthien.org.vn", "Ung ho vung lu", "QUY TU THIEN CONG DONG"),
+  mkCase("Học phí có link trường", "legit", 15000000, "new", false, "Sinh viên đóng học phí theo thông báo tại https://hub.edu.vn/hoc-phi", "Dong hoc phi", "TRUONG DAI HOC NGAN HANG"),
+  mkCase("Tin cảnh báo OTP chính thức", "legit", 5000000, "new", false, "Ngân hàng không bao giờ hỏi OTP. Tuyệt đối không đọc mã xác thực cho bất kỳ ai.", "Chuyen tien sinh hoat", "NGUYEN VAN X"),
+  mkCase("Trả tiền thợ sửa nhà gấp", "legit", 70000000, "new", false, "Anh chuyển ngay hôm nay giúp em để kịp tiền vật tư thi công nhé.", "Thanh toan thi cong sua nha", "DOI THO XAY DUNG ANH TUAN"),
+  mkCase("Lương nhân viên quen", "legit", 12000000, "familiar", false, "", "Luong thang 12", "TRAN VAN NHAN VIEN"),
+  mkCase("Đóng bảo hiểm nhân thọ", "legit", 18000000, "new", false, "Anh đóng phí bảo hiểm kỳ này theo hợp đồng đã ký năm ngoái.", "Dong phi bao hiem nhan tho", "CTY BAO HIEM NHAN THO ABC"),
+  mkCase("Chuyển tiền cho con du học quen", "legit", 40000000, "familiar", false, "Mẹ gửi con tiền sinh hoạt kỳ này, con giữ gìn sức khỏe nhé.", "Gui con tien sinh hoat", "NGUYEN THI CON GAI"),
+  mkCase("Mua vé máy bay đại lý mới", "legit", 6500000, "new", false, "Đại lý gửi mã đặt chỗ, anh chuyển khoản để xuất vé ạ.", "Thanh toan ve may bay", "DAI LY VE MAY BAY VIET"),
+  mkCase("Đóng tiền điện chính thức", "legit", 850000, "familiar", false, "", "Thanh toan tien dien thang 12", "EVN HCMC"),
+  mkCase("Góp vốn bạn bè quen", "legit", 30000000, "familiar", false, "Mình góp vốn mở quán như đã bàn, chuyển vào tài khoản chung nhé.", "Gop von mo quan", "PHAM QUOC ANH"),
+  mkCase("Trả góp điện thoại", "legit", 3200000, "familiar", false, "", "Tra gop dien thoai ky 3", "CTY TAI CHINH TIEU DUNG"),
+  mkCase("Thuê văn phòng cọc mới", "legit", 55000000, "new", false, "Bên em gửi dự thảo hợp đồng thuê văn phòng, anh chuyển cọc giữ mặt bằng.", "Dat coc thue van phong", "CTY BAT DONG SAN PHAT DAT"),
+  mkCase("Chuyển sinh hoạt vợ chồng quen", "legit", 7000000, "familiar", false, "Anh chuyển tiền chợ tháng này nhé.", "Tien sinh hoat gia dinh", "NGUYEN THI VO")
+];
+
+/* Chạy kiểm thử: tính chỉ số trực tiếp từ analyzeRisk, không hard-code kết quả */
+function runSelfTest() {
+  var rows = TEST_CASES.map(function (c) {
+    var r = analyzeRisk(c.input);
+    return { title: c.title, label: c.label, score: r.score, level: r.level };
+  });
+  var scam = rows.filter(function (r) { return r.label === "scam"; });
+  var legit = rows.filter(function (r) { return r.label === "legit"; });
+  var detected = scam.filter(function (r) { return r.score >= 40; }).length;
+  var red = scam.filter(function (r) { return r.score >= 70; }).length;
+  var falseAlarm = legit.filter(function (r) { return r.score >= 40; }).length;
+  var correct = detected + (legit.length - falseAlarm);
+  return {
+    total: rows.length, scamTotal: scam.length, legitTotal: legit.length,
+    detected: detected, red: red, falseAlarm: falseAlarm, correct: correct,
+    detectionRate: detected / scam.length, redRate: red / scam.length,
+    falseAlarmRate: falseAlarm / legit.length, accuracy: correct / rows.length,
+    missed: scam.filter(function (r) { return r.score < 40; }),
+    falseAlarms: legit.filter(function (r) { return r.score >= 40; })
+  };
+}
+
+/* Tô đỏ cụm từ nguy hiểm trong tin nhắn gốc (đã escape HTML trước) */
+function highlightMessage(text) {
+  var out = String(text || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  HIGHLIGHT_PHRASES.slice()
+    .sort(function (a, b) { return b.length - a.length; })
+    .forEach(function (phrase) {
+      var esc = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out.replace(new RegExp("(" + esc + ")", "gi"), "<mark>$1</mark>");
+    });
+  out = out.replace(/(https?:\/\/[^\s<]+)/gi, "<mark>$1</mark>");
+  return out;
+}
+
+/* Cho phép kiểm thử tự động bằng Node (không ảnh hưởng trình duyệt) */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { analyzeRisk: analyzeRisk, SCENARIO_A: SCENARIO_A, SCENARIO_B: SCENARIO_B, highlightMessage: highlightMessage, LIBRARY_SCENARIOS: LIBRARY_SCENARIOS, TEST_CASES: TEST_CASES, runSelfTest: runSelfTest, STATE: STATE, similarityToKnownCases: similarityToKnownCases, isBlacklisted: isBlacklisted, mlScamProbability: mlScamProbability, ML_MODEL: ML_MODEL };
+}
+
+/* ===== Giao diện tối giản: Khách hàng | Chuyên viên, chung trạng thái ===== */
+if (typeof document !== "undefined") {
+(function(){
+var $=function(id){return document.getElementById(id);};
+var ui={beneficiaryType:"new",current:null,countdown:null,left:0};
+var LEARN_INPUT={account:"970422111222333",name:"PHONG KIEM TOAN NOI BO",beneficiaryType:"new",amount:40000000,
+ content:"Doi soat quy",strangerContact:true,
+ message:"Tôi ở phòng kiểm toán nội bộ, tài khoản của anh đang lệch sổ đối soát cuối quý. Anh chuyển số dư sang ví đối soát tạm thời để bộ phận rà soát, xong sẽ hoàn lại ngay trong ngày."};
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function setMode(spec){
+ $("viewCustomer").classList.toggle("hidden",spec);
+ $("viewSpecialist").classList.toggle("hidden",!spec);
+ $("modeCustomer").classList.toggle("active",!spec);
+ $("modeSpecialist").classList.toggle("active",spec);
+}
+$("modeCustomer").onclick=function(){setMode(false);};
+$("modeSpecialist").onclick=function(){setMode(true);renderBlack();};
+function setBeneficiary(t){ui.beneficiaryType=t;
+ $("segNew").classList.toggle("on",t==="new");
+ $("segFamiliar").classList.toggle("on",t==="familiar");}
+$("segNew").onclick=function(){setBeneficiary("new");};
+$("segFamiliar").onclick=function(){setBeneficiary("familiar");};
+function stopCountdown(){if(ui.countdown){clearInterval(ui.countdown);ui.countdown=null;}}
+function fillForm(inp){
+ $("fAccount").value=inp.account||"";$("fName").value=inp.name||"";
+ setBeneficiary(inp.beneficiaryType||"new");
+ $("fAmount").value=inp.amount||"";$("fContent").value=inp.content||"";
+ $("fMessage").value=inp.message||"";$("fStranger").checked=!!inp.strangerContact;
+ $("phoneForm").classList.remove("hidden");$("phoneResult").classList.add("hidden");
+ stopCountdown();
+}
+function readForm(){return{account:$("fAccount").value.trim(),name:$("fName").value.trim(),
+ beneficiaryType:ui.beneficiaryType,
+ amount:Number(String($("fAmount").value).replace(/\D/g,""))||0,
+ content:$("fContent").value,message:$("fMessage").value,strangerContact:$("fStranger").checked};}
+var LEVEL={green:"XANH — ĐI TIẾP",yellow:"VÀNG — XÁC MINH LẠI",red:"ĐỎ — TẠM DỪNG 30 GIÂY",black:"ĐEN — TỪ CHỐI GIAO DỊCH"};
+function showResult(input,result){
+ ui.current={input:input,result:result};
+ $("phoneForm").classList.add("hidden");
+ var box=$("phoneResult");box.classList.remove("hidden");
+ var mlF=result.factors.filter(function(f){return f.layer==="Ngữ cảnh (học máy)";})[0];
+ var top=result.factors.filter(function(f){return f.points>0 && f.layer!=="Ngữ cảnh (học máy)";})
+   .sort(function(a,b){return b.points-a.points;}).slice(0,4)
+   .map(function(f){return '<div class="reason"><span>+'+f.points+'</span>'+esc(f.name)+'</div>';}).join("");
+ if(result.level==="black")top='<div class="reason"><span>⛔</span>Tài khoản thụ hưởng trong danh sách đã xác nhận lừa đảo</div>'+top;
+ var msg=input.message?'<div class="msg">'+highlightMessage(input.message)+'</div>':"";
+ var action="";
+ if(result.level==="green")action='<button class="big green" id="btnConfirm">Xác nhận chuyển '+formatVND(input.amount)+'</button>';
+ if(result.level==="yellow")action='<label class="check"><input type="checkbox" id="chkVerify"> Tôi đã tự xác minh người nhận, không theo hướng dẫn người lạ</label>'
+   +'<button class="big amber" id="btnConfirm" disabled>Tiếp tục chuyển</button><button class="big ghost" id="btnCancel">Hủy</button>';
+ if(result.level==="red")action='<div class="count" id="countNum">30</div>'
+   +'<p class="hint">Công an/ngân hàng không bao giờ yêu cầu chuyển tiền vào “tài khoản an toàn”. Gọi hotline hoặc người thân trước khi quyết định.</p>'
+   +'<button class="big red" id="btnCancel">Hủy giao dịch</button>'
+   +'<button class="big amber" id="btnConfirm" disabled>Tôi đã xác minh — vẫn chuyển</button>'
+   +'<button class="skip" id="btnSkip">Tua nhanh (demo)</button>';
+ if(result.level==="black")action='<p class="hint">Nếu bị chặn nhầm, liên hệ hotline ngân hàng để khiếu nại.</p>'
+   +'<button class="big dark" id="btnHotline">Gọi hotline / khiếu nại</button>';
+ box.innerHTML='<div class="score '+result.level+'">'+result.score+'<small>/100</small></div>'
+  +'<div class="lvl '+result.level+'">'+LEVEL[result.level]+'</div>'+msg+top
+  +(mlF?'<div class="reason"><span>+'+mlF.points+'</span>'+esc(mlF.name)+'</div>':"")+action
+  +'<button class="skip" id="btnBack">← Sửa giao dịch</button>';
+ $("btnBack").onclick=function(){stopCountdown();fillForm(input);};
+ var cancel=$("btnCancel");if(cancel)cancel.onclick=function(){endScreen(true);};
+ var hot=$("btnHotline");if(hot)hot.onclick=function(){this.textContent="Đã ghi nhận yêu cầu khiếu nại (mô phỏng)";this.disabled=true;};
+ var chk=$("chkVerify");if(chk)chk.onchange=function(){$("btnConfirm").disabled=!chk.checked;};
+ var confirm=$("btnConfirm");if(confirm)confirm.onclick=function(){endScreen(false);};
+ if(result.level==="red"){
+  ui.left=30;stopCountdown();
+  ui.countdown=setInterval(function(){ui.left--;var n=$("countNum");if(n)n.textContent=Math.max(0,ui.left);
+   if(ui.left<=0){stopCountdown();var c=$("btnConfirm");if(c)c.disabled=false;}},1000);
+  $("btnSkip").onclick=function(){stopCountdown();$("countNum").textContent="0";$("btnConfirm").disabled=false;};
+ }
+}
+function endScreen(cancelled){
+ stopCountdown();
+ $("phoneResult").innerHTML='<div class="end">'+(cancelled?"✅ Đã hủy — tiền được giữ lại.":"✅ Chuyển tiền thành công.")+'</div>'
+  +'<button class="big blue" id="btnAgain">Giao dịch khác</button>';
+ $("btnAgain").onclick=function(){fillForm({account:"",name:"",beneficiaryType:"new",amount:"",content:"",message:"",strangerContact:false});};
+}
+$("btnContinue").onclick=function(){var i=readForm();showResult(i,analyzeRisk(i));};
+$("btnA").onclick=function(){fillForm(SCENARIO_A);};
+$("btnB").onclick=function(){fillForm(SCENARIO_B);};
+$("btnNew").onclick=function(){fillForm(LEARN_INPUT);};
+$("btnRandom").onclick=function(){var c=TEST_CASES[Math.floor(Math.random()*TEST_CASES.length)];fillForm(c.input);};
+var sel=$("libSelect");
+sel.innerHTML='<option value="">Kịch bản khác…</option>'+LIBRARY_SCENARIOS.map(function(c,i){
+ return '<option value="'+i+'">'+esc(c.title)+'</option>';}).join("");
+sel.onchange=function(){if(sel.value!=="")fillForm(LIBRARY_SCENARIOS[Number(sel.value)].input);sel.value="";};
+
+/* ----- Chuyên viên: nạp ca / danh sách đen / kiểm thử ----- */
+function status(t){$("specStatus").textContent=t;}
+function renderBlack(){
+ $("blackList").innerHTML=STATE.blacklist.map(function(b){
+  return '<div class="row"><span>'+esc(b.account)+'</span><small>'+esc(b.name)+'</small></div>';}).join("");
+}
+$("btnAddBlack").onclick=function(){
+ var acc=$("bAccount").value.trim();if(!acc)return;
+ if(!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:"Chuyên viên thêm",source:"Chuyên viên ngân hàng",until:"31/12/2027"});
+ $("bAccount").value="";renderBlack();
+ status("Đã thêm "+acc+" vào danh sách đen — phía Khách hàng áp dụng ngay.");
+};
+var learnedDone=false;
+$("btnLearn").onclick=function(){
+ if(learnedDone){status("Ca này đã được nạp và phê duyệt.");return;}
+ var msg=$("cMessage").value, acc=$("cAccount").value.trim();
+ var norm=normalizeText(msg);
+ var cand=["kiem toan noi bo","vi doi soat tam thoi","lech so doi soat","tai khoan an toan","giu bi mat",
+  "chuyen ngay","dong phi truoc","loi nhuan dam bao","cai ung dung","chia se man hinh","lam nhiem vu",
+  "trung thuong","cap cuu","otp","phong toa","xac minh"];
+ var found=cand.filter(function(p){return norm.indexOf(p)!==-1;});
+ if(!found.length){status("Chưa trích được mẫu dấu hiệu từ tin nhắn này.");return;}
+ var before=runSelfTest();
+ found.forEach(function(ph){STATE.learnedPhrases.push({phrase:ph,points:9,label:"Thủ đoạn mới đã xác nhận"});});
+ STATE.learnedCases.push({title:"Thủ đoạn mới đã xác nhận",message:msg});
+ if(acc&&!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:"Thủ đoạn mới đã xác nhận",source:"Chuyên viên xác nhận",until:"31/12/2027"});
+ var after=runSelfTest();
+ learnedDone=true;renderBlack();
+ function pc(x){return (x*100).toFixed(1).replace(".",",")+"%";}
+ status("Đã phê duyệt: +"+found.length+" mẫu, TK vào danh sách đen. Kiểm thử hồi quy: phát hiện "
+  +pc(before.detectionRate)+" → "+pc(after.detectionRate)+", cảnh báo nhầm "+pc(after.falseAlarmRate)
+  +". Sang phía Khách hàng chạy lại để xem bị chặn.");
+};
+$("btnTest").onclick=function(){
+ var t=runSelfTest();
+ function pc(x){return (x*100).toFixed(1).replace(".",",")+"%";}
+ $("testResult").textContent="Phát hiện "+pc(t.detectionRate)+" ("+t.detected+"/"+t.scamTotal+") · Đỏ "
+  +pc(t.redRate)+" · Cảnh báo nhầm "+pc(t.falseAlarmRate)+" ("+t.falseAlarm+"/"+t.legitTotal+") · Đúng "
+  +pc(t.accuracy)+" ("+t.correct+"/"+t.total+") — bộ 60 ca tổng hợp tự xây.";
+};
+$("cMessage").value=LEARN_INPUT.message;
+$("cAccount").value=LEARN_INPUT.account;
+fillForm(SCENARIO_A);renderBlack();
+})();
+}
+
+</script></body></html>
