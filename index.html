@@ -616,9 +616,29 @@ function highlightMessage(text) {
   return out;
 }
 
+/* Nạp ca đã xác nhận (chuyên viên phê duyệt): trích cụm dấu hiệu generic;
+   fallback: nếu không trích được cụm nào vẫn lưu toàn bộ tin nhắn làm mẫu
+   tương tự + đưa tài khoản vào danh sách đen, không bao giờ bỏ ca đã xác nhận. */
+function learnCase(msg, acc){
+ var norm=normalizeText(msg);
+ var cand=["kiem toan noi bo","vi doi soat tam thoi","lech so doi soat","tai khoan an toan","giu bi mat",
+  "chuyen ngay","dong phi truoc","loi nhuan dam bao","cai ung dung","chia se man hinh","lam nhiem vu",
+  "trung thuong","cap cuu","otp","phong toa","xac minh",
+  "chuyen truoc","tra truoc","tien ship","phi ship","phi giao hang","dong phi ship",
+  "chuyen tien truoc","chuyen khoan truoc","giao hang","shipper","shiper","phi van chuyen",
+  "giam gia don","dat coc truoc","ck truoc"];
+ var found=cand.filter(function(p){return norm.indexOf(p)!==-1;});
+ var before=runSelfTest();
+ found.forEach(function(ph){STATE.learnedPhrases.push({phrase:ph,points:9,label:"Thủ đoạn mới đã xác nhận"});});
+ STATE.learnedCases.push({title:"Thủ đoạn mới đã xác nhận",message:msg});
+ if(acc&&!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:"Thủ đoạn mới đã xác nhận",source:"Chuyên viên xác nhận",until:"31/12/2027"});
+ var after=runSelfTest();
+ return {found:found, fallback:!found.length, before:before, after:after};
+}
+
 /* Cho phép kiểm thử tự động bằng Node (không ảnh hưởng trình duyệt) */
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { analyzeRisk: analyzeRisk, SCENARIO_A: SCENARIO_A, SCENARIO_B: SCENARIO_B, highlightMessage: highlightMessage, LIBRARY_SCENARIOS: LIBRARY_SCENARIOS, TEST_CASES: TEST_CASES, runSelfTest: runSelfTest, STATE: STATE, similarityToKnownCases: similarityToKnownCases, isBlacklisted: isBlacklisted, mlScamProbability: mlScamProbability, ML_MODEL: ML_MODEL };
+  module.exports = { analyzeRisk: analyzeRisk, SCENARIO_A: SCENARIO_A, SCENARIO_B: SCENARIO_B, highlightMessage: highlightMessage, LIBRARY_SCENARIOS: LIBRARY_SCENARIOS, TEST_CASES: TEST_CASES, runSelfTest: runSelfTest, STATE: STATE, similarityToKnownCases: similarityToKnownCases, isBlacklisted: isBlacklisted, mlScamProbability: mlScamProbability, ML_MODEL: ML_MODEL, learnCase: learnCase };
 }
 
 /* ===== Giao diện tối giản: Khách hàng | Chuyên viên, chung trạng thái ===== */
@@ -726,21 +746,14 @@ var learnedDone=false;
 $("btnLearn").onclick=function(){
  if(learnedDone){status("Ca này đã được nạp và phê duyệt.");return;}
  var msg=$("cMessage").value, acc=$("cAccount").value.trim();
- var norm=normalizeText(msg);
- var cand=["kiem toan noi bo","vi doi soat tam thoi","lech so doi soat","tai khoan an toan","giu bi mat",
-  "chuyen ngay","dong phi truoc","loi nhuan dam bao","cai ung dung","chia se man hinh","lam nhiem vu",
-  "trung thuong","cap cuu","otp","phong toa","xac minh"];
- var found=cand.filter(function(p){return norm.indexOf(p)!==-1;});
- if(!found.length){status("Chưa trích được mẫu dấu hiệu từ tin nhắn này.");return;}
- var before=runSelfTest();
- found.forEach(function(ph){STATE.learnedPhrases.push({phrase:ph,points:9,label:"Thủ đoạn mới đã xác nhận"});});
- STATE.learnedCases.push({title:"Thủ đoạn mới đã xác nhận",message:msg});
- if(acc&&!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:"Thủ đoạn mới đã xác nhận",source:"Chuyên viên xác nhận",until:"31/12/2027"});
- var after=runSelfTest();
+ var res=learnCase(msg,acc);
  learnedDone=true;renderBlack();
  function pc(x){return (x*100).toFixed(1).replace(".",",")+"%";}
- status("Đã phê duyệt: +"+found.length+" mẫu, TK vào danh sách đen. Kiểm thử hồi quy: phát hiện "
-  +pc(before.detectionRate)+" → "+pc(after.detectionRate)+", cảnh báo nhầm "+pc(after.falseAlarmRate)
+ var head = res.fallback
+  ? "Không trích được cụm dấu hiệu riêng, đã lưu toàn bộ tin nhắn làm mẫu tương tự + đưa tài khoản vào danh sách đen."
+  : "Đã phê duyệt: +"+res.found.length+" mẫu, TK vào danh sách đen.";
+ status(head+" Kiểm thử hồi quy: phát hiện "
+  +pc(res.before.detectionRate)+" → "+pc(res.after.detectionRate)+", cảnh báo nhầm "+pc(res.after.falseAlarmRate)
   +". Sang phía Khách hàng chạy lại để xem bị chặn.");
 };
 $("btnTest").onclick=function(){
