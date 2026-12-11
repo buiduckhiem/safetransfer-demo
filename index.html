@@ -339,6 +339,10 @@ function analyzeRisk(input) {
   var amount = Number(input.amount) || 0;
   var isFamiliar = input.beneficiaryType === "familiar" ||
     Object.prototype.hasOwnProperty.call(KNOWN_BENEFICIARIES, String(input.account || "").trim());
+  /* Quy tắc cấp cứu (12/2026): tin nhắn cấp cứu người thân mà khách phải dán
+     vào để kiểm tra thì bản thân việc dán đã là dấu hiệu nghi ngờ — người đang
+     đứng trong bệnh viện chuyển tiền thật không cần dán tin nhắn người lạ. */
+  var emergencyHit = false;
 
   /* Điểm nền: mọi giao dịch đều có rủi ro tối thiểu */
   factors.push({ name: "Điểm nền giao dịch", layer: "Hệ thống", points: 8,
@@ -367,6 +371,15 @@ function analyzeRisk(input) {
       var hit = rule.patterns.some(function (p) { return msg.indexOf(p) !== -1; });
       if (hit) factors.push({ name: rule.name, detail: rule.detail, layer: rule.layer, points: rule.points });
     });
+    /* Sàn đỏ cấp cứu: tin nhắn chứa dấu hiệu cấp cứu người thân (rule
+       relative_emergency) VÀ người lạ yêu cầu HOẶC thụ hưởng mới -> ép tối
+       thiểu đỏ. Không ép khi không có tin nhắn, hoặc thụ hưởng quen và không
+       có người lạ yêu cầu (người thân thật gọi từ số quen). */
+    var emergencyRule = null;
+    CONTEXT_RULES.forEach(function (rule) { if (rule.id === "relative_emergency") emergencyRule = rule; });
+    emergencyHit = !warningOnly && !!emergencyRule &&
+      emergencyRule.patterns.some(function (p) { return msg.indexOf(p) !== -1; }) &&
+      (input.strangerContact || !isFamiliar);
     /* Mẫu đã học từ ca chuyên viên nạp + phê duyệt (vòng lặp học) */
     STATE.learnedPhrases.forEach(function (lp) {
       if (lp.phrase && msg.indexOf(lp.phrase) !== -1) {
@@ -473,6 +486,14 @@ function analyzeRisk(input) {
         points: comboEff,
         detail: "Từng tín hiệu riêng lẻ chưa đủ kết luận, nhưng tổ hợp số tiền vượt xa thói quen với thụ hưởng mới/người lạ yêu cầu là mẫu thao túng điển hình — cần xác minh độc lập trước khi chuyển, kể cả khi tin nhắn chưa rõ dấu hiệu lừa đảo." });
     }
+  }
+
+  if (emergencyHit) {
+    var rawSoFar = factors.reduce(function (s, f) { return s + f.points; }, 0);
+    var floorPoints = Math.max(0, 70 - rawSoFar);
+    factors.push({ name: "Chuyển tiền cấp cứu theo tin nhắn người lạ — luôn tạm dừng 30 giây để xác minh độc lập",
+      layer: "Ngữ cảnh (quy tắc cấp cứu)", points: floorPoints,
+      detail: "Tin nhắn cấp cứu người thân tới từ người lạ/thụ hưởng mới mà khách phải dán vào để kiểm tra thì bản thân việc dán đã là dấu hiệu nghi ngờ — người đang ở bệnh viện chuyển tiền thật không cần dán tin nhắn người lạ. Luôn tạm dừng 30 giây để gọi lại số quen/bệnh viện xác minh, không áp dụng khi không có tin nhắn hoặc thụ hưởng quen không có người lạ yêu cầu." });
   }
 
   var raw = factors.reduce(function (s, f) { return s + f.points; }, 0);
