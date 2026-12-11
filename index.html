@@ -22,7 +22,9 @@ main{padding:6px 16px 20px}
    MOT man hinh duy nhat (.phone-screen) chua toan bo noi dung; Dynamic Island
    va thanh trang thai la lop phu trong .phone-viewport, khong phai khoi trang
    rieng — nen khong con khe den o goc bo. */
-.phone-frame{flex:0 0 auto;width:auto;max-width:100%;height:min(844px,calc(100vh - 260px));aspect-ratio:390/844;margin:0;background:#000;color:#0f172a;border:5.5px solid #000;border-radius:56px;position:relative;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,.75),0 0 0 1px #a69f96,0 0 0 1.5px #8c857c,0 0 0 2px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.25),inset 0 0 6px rgba(0,0,0,.85)}
+:root{--ps:min(1,calc((100vh - 260px)/844px))}
+.phone-scale{flex:0 0 auto;width:calc(390px*var(--ps));height:calc(844px*var(--ps));margin:0}
+.phone-frame{flex:none;width:390px;height:844px;margin:0;transform:scale(var(--ps));transform-origin:top center;background:#000;color:#0f172a;border:5.5px solid #000;border-radius:56px;position:relative;display:flex;flex-direction:column;box-shadow:0 25px 50px -12px rgba(0,0,0,.75),0 0 0 1px #a69f96,0 0 0 1.5px #8c857c,0 0 0 2px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.25),inset 0 0 6px rgba(0,0,0,.85)}
 .phone-btn{position:absolute;background:#a69f96;z-index:10;box-shadow:-1px 0 2px rgba(0,0,0,.4),inset 1px 0 1px rgba(255,255,255,.25)}
 .phone-btn-action,.phone-btn-volup,.phone-btn-voldown{left:-12.5px;width:3px;border-radius:3px 0 0 3px}
 .phone-btn-action{top:130px;height:32px}.phone-btn-volup{top:180px;height:62px}.phone-btn-voldown{top:252px;height:62px}
@@ -58,8 +60,8 @@ main{padding:6px 16px 20px}
 #phoneForm,#phoneResult{flex:1;overflow-y:auto;padding:16px 20px 20px}
 .homebar{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);width:128px;height:5px;border:0;border-radius:999px;background:#94a3b8;cursor:pointer;z-index:30}
 .homebar:hover{background:#cbd5e1}
-@media(max-width:480px){.phone-frame{width:min(390px,100%);height:auto;max-height:none;border-radius:48px}.phone-viewport,.phone-screen{border-radius:42.5px}.home-screen,#phoneApp{border-radius:42.5px 42.5px 0 0}}
-.side-panels{position:absolute;left:calc(50% + 219px);top:0;width:260px;display:flex;flex-direction:column;gap:12px}
+@media(max-width:480px){:root{--ps:1}.phone-scale{width:min(390px,100%);height:auto}.phone-frame{width:100%;height:auto;max-height:none;aspect-ratio:390/844;transform:none;border-radius:48px}.phone-viewport,.phone-screen{border-radius:42.5px}.home-screen,#phoneApp{border-radius:42.5px 42.5px 0 0}}
+.side-panels{position:absolute;left:calc(50% + 195px*var(--ps) + 24px);top:0;width:260px;display:flex;flex-direction:column;gap:12px}
 .sim-panel{background:#111f38;border:1px solid #22365a;border-radius:16px;padding:16px;font-size:14px;line-height:1.5;color:#cbd5e1}
 .sim-panel strong{display:block;color:#e2e8f0;font-size:15px;margin-bottom:4px}
 @media(max-width:1020px){.customer-layout{flex-direction:column;align-items:center;gap:14px}.side-panels{position:static;order:-1;flex:none;width:100%;max-width:400px}.phone{flex:none}}
@@ -133,6 +135,7 @@ footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
    <aside class="sim-panel" aria-label="Thông tin giả lập"><strong>Giả lập:</strong><br>Thói quen: thường chuyển 1–5 triệu/lần<br>Thụ hưởng quen: mẹ</aside>
    <aside class="hint-panel">Chạm vào app Ngân hàng để mở màn hình chuyển tiền (demo)</aside>
   </div>
+  <div class="phone-scale">
   <div class="phone-frame" id="phoneDevice">
    <div class="phone-btn phone-btn-action" aria-hidden="true"></div>
    <div class="phone-btn phone-btn-volup" aria-hidden="true"></div>
@@ -182,6 +185,7 @@ footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
     </div>
    </div>
   </div>
+  </div>
  </div>
 </section>
 <section id="viewSpecialist" class="hidden">
@@ -206,6 +210,8 @@ footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
 <footer>Dữ liệu giả lập · Đội 3 triệu · Mô hình học máy huấn luyện trên 13.515 mẫu tổng hợp tự xây + phân tích mẫu, chưa huấn luyện trên dữ liệu ngân hàng thật</footer>
 <script>
 "use strict";
+function setPhoneScale(){if(typeof window==="undefined")return;var s=window.innerWidth<=480?1:Math.min(1,(window.innerHeight-260)/844);document.documentElement.style.setProperty("--ps",s);}
+if(typeof window!=="undefined"){setPhoneScale();window.addEventListener("resize",setPhoneScale);}
 function normalizeText(s) {
   return String(s || "")
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
