@@ -197,15 +197,19 @@ footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
 </section>
 <section id="viewSpecialist" class="hidden">
  <div class="spec">
-  <div class="card"><h2>Nạp ca lừa đảo đã xác nhận</h2>
+  <div class="card"><h2>Học mẫu lừa tiền mới và chặn</h2>
    <label>Tin nhắn của kẻ lừa đảo</label><textarea id="cMessage" rows="3"></textarea>
    <label>Tài khoản thụ hưởng</label><input type="text" id="cAccount">
+   <label>Tên thủ đoạn (không bắt buộc)</label><input type="text" id="cLabel" placeholder="VD: Giả danh kiểm toán nội bộ">
    <button class="big green" id="btnLearn" style="margin-top:14px">Nạp &amp; phê duyệt</button>
    <p id="specStatus"></p>
+   <h3 style="margin:14px 0 4px;font-size:14px;color:#94a3b8">Mẫu đã học</h3>
+   <div id="learnedList"></div>
   </div>
-  <div class="card"><h2>Danh sách đen — chặn cứng</h2>
+  <div class="card"><h2>Chặn ngay</h2>
+   <p style="margin:0 0 4px;font-size:13.5px;color:#94a3b8">Danh sách đen — chặn cứng</p>
    <div id="blackList"></div>
-   <div class="inline"><input type="text" id="bAccount" placeholder="Số tài khoản"><input type="text" id="bName" placeholder="Mô tả (VD: TÀI KHOẢN NHẬN TIỀN LỪA ĐẢO)"><button class="big red" id="btnAddBlack">Thêm</button></div>
+   <div class="inline"><input type="text" id="bAccount" placeholder="Số tài khoản"><input type="text" id="bName" placeholder="Mô tả (VD: TÀI KHOẢN NHẬN TIỀN LỪA ĐẢO)"><button class="big red" id="btnAddBlack">Chặn ngay</button></div>
   </div>
   <div class="card"><h2>Kiểm thử 60 ca</h2>
    <button class="big blue" id="btnTest">Chạy kiểm thử</button>
@@ -775,10 +779,11 @@ function learnCase(msg, acc, extra){
   "chuyen tien truoc","chuyen khoan truoc","giao hang","shipper","shiper","phi van chuyen",
   "giam gia don","dat coc truoc","ck truoc"];
  var found=cand.filter(function(p){return norm.indexOf(p)!==-1;});
+ var label=(extra&&extra.label)||"Thủ đoạn mới đã xác nhận";
  var before=runSelfTest();
- found.forEach(function(ph){STATE.learnedPhrases.push({phrase:ph,points:9,label:"Thủ đoạn mới đã xác nhận"});});
- STATE.learnedCases.push({title:"Thủ đoạn mới đã xác nhận",message:msg});
- if(acc&&!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:"Thủ đoạn mới đã xác nhận",source:"Chuyên viên xác nhận",until:"31/12/2027"});
+ found.forEach(function(ph){STATE.learnedPhrases.push({phrase:ph,points:9,label:label});});
+ STATE.learnedCases.push({title:label,message:msg});
+ if(acc&&!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:label,source:"Chuyên viên xác nhận",until:"31/12/2027"});
  var after=runSelfTest();
  return {found:found, fallback:!found.length, before:before, after:after, lastLearnedCase:lc};
 }
@@ -919,6 +924,7 @@ $("supClear").onclick=function(){fillForm({account:"",name:"",beneficiaryType:"n
 
 /* ----- Chuyên viên: nạp ca / danh sách đen / kiểm thử ----- */
 function status(t){$("specStatus").textContent=t;}
+renderLearned();
 function renderBlack(){
  $("blackList").innerHTML=STATE.blacklist.map(function(b,i){
   return '<div class="row"><span>'+esc(b.account)+'</span><small>'+esc(b.name)+'</small><button class="row-menu" data-i="'+i+'" title="Tùy chọn">\u22EF</button><span class="row-pop"><button data-del="'+i+'">Xóa tài khoản này</button></span></div>';}).join("");
@@ -930,20 +936,33 @@ $("blackList").onclick=function(e){
  if(d){var i=+d.getAttribute("data-del");var acc=STATE.blacklist[i].account;STATE.blacklist.splice(i,1);renderBlack();status("Đã xóa "+acc+" khỏi danh sách đen — phía Khách hàng áp dụng ngay.");}
 };
 document.addEventListener("click",function(e){if(!e.target.closest(".row-menu")&&!e.target.closest(".row-pop")){document.querySelectorAll(".row-pop.show").forEach(function(x){x.classList.remove("show")});}});
+function renderLearned(){
+ var el=$("learnedList");
+ if(!STATE.learnedPhrases.length){el.innerHTML='<p style="margin:4px 0;font-size:13.5px;color:#64748b">Chưa có mẫu nào được học trong phiên này.</p>';return;}
+ el.innerHTML=STATE.learnedPhrases.map(function(lp,i){
+  return '<div class="row"><span>\u201C'+esc(lp.phrase)+'\u201D</span><small>'+esc(lp.label)+'</small><button class="row-menu" data-li="'+i+'" title="Tùy chọn">\u22EF</button><span class="row-pop"><button data-del-learn="'+i+'">Xóa mẫu này</button></span></div>';}).join("");
+}
+$("learnedList").onclick=function(e){
+ var m=e.target.closest(".row-menu");
+ if(m){var pop=m.parentNode.querySelector(".row-pop");var wasOpen=pop.classList.contains("show");document.querySelectorAll(".row-pop.show").forEach(function(x){x.classList.remove("show")});if(!wasOpen)pop.classList.add("show");return;}
+ var d=e.target.closest("[data-del-learn]");
+ if(d){var i=+d.getAttribute("data-del-learn");var ph=STATE.learnedPhrases[i].phrase;STATE.learnedPhrases.splice(i,1);renderLearned();status("Đã xóa mẫu \u201C"+ph+"\u201D khỏi kho mẫu — điểm tương ứng không còn được cộng.");}
+};
 $("btnAddBlack").onclick=function(){
  var acc=$("bAccount").value.trim();if(!acc)return;
  var nm=$("bName").value.trim()||"Chuyên viên thêm";
  if(!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:nm,source:"Chuyên viên ngân hàng",until:"31/12/2027"});
  $("bAccount").value="";$("bName").value="";renderBlack();
- status("Đã thêm "+acc+" vào danh sách đen — phía Khách hàng áp dụng ngay.");
+ status("Đã chặn ngay "+acc+" — phía Khách hàng áp dụng ngay.");
 };
 $("btnLearn").onclick=function(){
  var msg=$("cMessage").value, acc=$("cAccount").value.trim();
+ var lbl=$("cLabel").value.trim();
  var extra=(msg===LEARN_INPUT.message && acc===LEARN_INPUT.account)
-  ? LEARN_INPUT
-  : {name:"", amount:"", content:"Chuyển tiền theo tin nhắn"};
+  ? Object.assign({},LEARN_INPUT,{label:lbl})
+  : {name:"", amount:"", content:"Chuyển tiền theo tin nhắn", label:lbl};
  var res=learnCase(msg,acc,extra);
- renderBlack();
+ renderBlack();renderLearned();
  function pc(x){return (x*100).toFixed(1).replace(".",",")+"%";}
  var head = res.fallback
   ? "Không trích được cụm dấu hiệu riêng, đã lưu toàn bộ tin nhắn làm mẫu tương tự + đưa tài khoản vào danh sách đen."
