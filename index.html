@@ -371,9 +371,10 @@ function analyzeRisk(input) {
       var hit = rule.patterns.some(function (p) { return msg.indexOf(p) !== -1; });
       if (hit) factors.push({ name: rule.name, detail: rule.detail, layer: rule.layer, points: rule.points });
     });
-    /* Sàn đỏ cấp cứu: tin nhắn chứa dấu hiệu cấp cứu người thân (rule
+    /* Sàn vàng cấp cứu: tin nhắn chứa dấu hiệu cấp cứu người thân (rule
        relative_emergency) VÀ người lạ yêu cầu HOẶC thụ hưởng mới -> ép tối
-       thiểu đỏ. Không ép khi không có tin nhắn, hoặc thụ hưởng quen và không
+       thiểu vàng (40). Không ép đỏ 30 giây để khỏi làm chậm ca cấp cứu thật.
+       Không ép khi không có tin nhắn, hoặc thụ hưởng quen và không
        có người lạ yêu cầu (người thân thật gọi từ số quen). */
     var emergencyRule = null;
     CONTEXT_RULES.forEach(function (rule) { if (rule.id === "relative_emergency") emergencyRule = rule; });
@@ -490,10 +491,10 @@ function analyzeRisk(input) {
 
   if (emergencyHit) {
     var rawSoFar = factors.reduce(function (s, f) { return s + f.points; }, 0);
-    var floorPoints = Math.max(0, 70 - rawSoFar);
-    factors.push({ name: "Chuyển tiền cấp cứu theo tin nhắn người lạ — luôn tạm dừng 30 giây để xác minh độc lập",
+    var floorPoints = Math.max(0, 40 - rawSoFar);
+    factors.push({ name: "Chuyển tiền cấp cứu theo tin nhắn người lạ — hãy xác minh độc lập trước khi chuyển",
       layer: "Ngữ cảnh (quy tắc cấp cứu)", points: floorPoints,
-      detail: "Tin nhắn cấp cứu người thân tới từ người lạ/thụ hưởng mới mà khách phải dán vào để kiểm tra thì bản thân việc dán đã là dấu hiệu nghi ngờ — người đang ở bệnh viện chuyển tiền thật không cần dán tin nhắn người lạ. Luôn tạm dừng 30 giây để gọi lại số quen/bệnh viện xác minh, không áp dụng khi không có tin nhắn hoặc thụ hưởng quen không có người lạ yêu cầu." });
+      detail: "Tin nhắn cấp cứu người thân tới từ người lạ/thụ hưởng mới mà khách phải dán vào để kiểm tra thì bản thân việc dán đã là dấu hiệu nghi ngờ — người đang ở bệnh viện chuyển tiền thật không cần dán tin nhắn người lạ. Chỉ cảnh báo ở mức vàng để khách biết đang chuyển cho người đáng ngờ và gọi lại số quen/bệnh viện xác minh; không tạm dừng 30 giây vì có thể làm chậm ca cấp cứu thật của người thân. Không áp dụng khi không có tin nhắn hoặc thụ hưởng quen không có người lạ yêu cầu." });
   }
 
   var raw = factors.reduce(function (s, f) { return s + f.points; }, 0);
