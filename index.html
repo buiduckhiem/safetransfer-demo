@@ -50,6 +50,13 @@ textarea{resize:vertical}
 .inline{display:flex;gap:8px;margin-top:12px}.inline input{flex:1}
 .inline button,.card .big{width:auto;padding:11px 18px;margin-top:0}
 #specStatus,#testResult{font-size:14px;color:#93c5fd;margin:12px 0 0;min-height:1em}
+.support{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:50}
+#btnSupport{writing-mode:vertical-rl;border:1px solid #2b4066;border-left:0;background:#16263f;color:#e2e8f0;border-radius:0 12px 12px 0;padding:14px 9px;font-size:14px;font-weight:700;cursor:pointer;letter-spacing:1px}
+#btnSupport:hover{border-color:#3b82f6}
+#supportPop{position:absolute;left:46px;top:50%;transform:translateY(-50%);width:236px;background:#16263f;border:1px solid #2b4066;border-radius:12px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+#supportPop button{display:block;width:100%;text-align:left;background:transparent;border:0;color:#e2e8f0;padding:10px;border-radius:8px;font-size:14px;cursor:pointer}
+#supportPop button:hover{background:#1e3357}
+#supportMsg{font-size:12.5px;color:#93c5fd;margin:6px 8px 2px;min-height:1em}
 footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
 </style></head><body>
 <header><h1>🛡 SafeTransfer</h1>
@@ -57,6 +64,16 @@ footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
 </header>
 <main>
 <section id="viewCustomer">
+ <div class="support">
+  <button id="btnSupport" aria-expanded="false" aria-controls="supportPop">Hỗ trợ</button>
+  <div id="supportPop" class="hidden">
+   <button id="supLearned">Dán ca lừa đảo vừa nạp</button>
+   <button id="supA">Dán ca giả danh công an</button>
+   <button id="supB">Dán ca chuyển cho mẹ</button>
+   <button id="supClear">Xóa form</button>
+   <p id="supportMsg"></p>
+  </div>
+ </div>
  <div class="samples">
   <button id="btnA">Giả danh công an</button>
   <button id="btnB">Chuyển cho mẹ</button>
@@ -232,6 +249,7 @@ var STATE = {
                {account:"1903666777888", name:"SHOP ONLINE GIA MAO", source:"Cảnh báo liên ngân hàng", until:"30/06/2027"} ],
   learnedPhrases: [],   /* {phrase (đã bỏ dấu), points, label} — chỉ thêm khi chuyên viên phê duyệt */
   learnedCases: [],     /* {title, message} — kho mẫu mở rộng sau phê duyệt */
+  lastLearnedCase: null, /* ca lừa đảo vừa nạp gần nhất, để dán lại phía Khách hàng */
   version: "v1.0"
 };
 function isBlacklisted(account){
@@ -619,7 +637,14 @@ function highlightMessage(text) {
 /* Nạp ca đã xác nhận (chuyên viên phê duyệt): trích cụm dấu hiệu generic;
    fallback: nếu không trích được cụm nào vẫn lưu toàn bộ tin nhắn làm mẫu
    tương tự + đưa tài khoản vào danh sách đen, không bao giờ bỏ ca đã xác nhận. */
-function learnCase(msg, acc){
+function learnCase(msg, acc, extra){
+ var lc = extra
+  ? {account:acc, name:extra.name||"Thủ đoạn mới đã xác nhận", beneficiaryType:"new",
+     amount:(extra.amount===undefined||extra.amount===null)?"":extra.amount,
+     content:extra.content||"Chuyển tiền theo tin nhắn", message:msg, strangerContact:true}
+  : {account:acc, name:"Thủ đoạn mới đã xác nhận", beneficiaryType:"new", amount:"",
+     content:"Chuyển tiền theo tin nhắn", message:msg, strangerContact:true};
+ STATE.lastLearnedCase = lc;
  var norm=normalizeText(msg);
  var cand=["kiem toan noi bo","vi doi soat tam thoi","lech so doi soat","tai khoan an toan","giu bi mat",
   "chuyen ngay","dong phi truoc","loi nhuan dam bao","cai ung dung","chia se man hinh","lam nhiem vu",
@@ -633,7 +658,7 @@ function learnCase(msg, acc){
  STATE.learnedCases.push({title:"Thủ đoạn mới đã xác nhận",message:msg});
  if(acc&&!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:"Thủ đoạn mới đã xác nhận",source:"Chuyên viên xác nhận",until:"31/12/2027"});
  var after=runSelfTest();
- return {found:found, fallback:!found.length, before:before, after:after};
+ return {found:found, fallback:!found.length, before:before, after:after, lastLearnedCase:lc};
 }
 
 /* Cho phép kiểm thử tự động bằng Node (không ảnh hưởng trình duyệt) */
@@ -730,6 +755,31 @@ sel.innerHTML='<option value="">Kịch bản khác…</option>'+LIBRARY_SCENARIO
  return '<option value="'+i+'">'+esc(c.title)+'</option>';}).join("");
 sel.onchange=function(){if(sel.value!=="")fillForm(LIBRARY_SCENARIOS[Number(sel.value)].input);sel.value="";};
 
+/* ----- Thanh hỗ trợ bên trái (chỉ phía Khách hàng) ----- */
+function supportMsg(t){var el=$("supportMsg");if(el)el.textContent=t||"";}
+function closeSupport(){$("supportPop").classList.add("hidden");$("btnSupport").setAttribute("aria-expanded","false");}
+function toggleSupport(){
+ var pop=$("supportPop"), open=pop.classList.contains("hidden");
+ pop.classList.toggle("hidden",!open);
+ $("btnSupport").setAttribute("aria-expanded",String(open));
+ if(open)supportMsg("");
+}
+$("btnSupport").onclick=function(e){e.stopPropagation();toggleSupport();};
+$("supportPop").onclick=function(e){e.stopPropagation();};
+document.addEventListener("click",function(e){
+ var sup=document.querySelector(".support");
+ if(sup && !sup.contains(e.target))closeSupport();
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSupport();});
+$("supLearned").onclick=function(){
+ var c=STATE.lastLearnedCase;
+ if(!c){supportMsg("Chưa có ca vừa nạp trong phiên này — hãy nạp ở phía Chuyên viên trước.");return;}
+ fillForm(c);supportMsg("Đã dán ca vừa nạp.");closeSupport();
+};
+$("supA").onclick=function(){fillForm(SCENARIO_A);closeSupport();};
+$("supB").onclick=function(){fillForm(SCENARIO_B);closeSupport();};
+$("supClear").onclick=function(){fillForm({account:"",name:"",beneficiaryType:"new",amount:"",content:"",message:"",strangerContact:false});closeSupport();};
+
 /* ----- Chuyên viên: nạp ca / danh sách đen / kiểm thử ----- */
 function status(t){$("specStatus").textContent=t;}
 function renderBlack(){
@@ -742,12 +792,13 @@ $("btnAddBlack").onclick=function(){
  $("bAccount").value="";renderBlack();
  status("Đã thêm "+acc+" vào danh sách đen — phía Khách hàng áp dụng ngay.");
 };
-var learnedDone=false;
 $("btnLearn").onclick=function(){
- if(learnedDone){status("Ca này đã được nạp và phê duyệt.");return;}
  var msg=$("cMessage").value, acc=$("cAccount").value.trim();
- var res=learnCase(msg,acc);
- learnedDone=true;renderBlack();
+ var extra=(msg===LEARN_INPUT.message && acc===LEARN_INPUT.account)
+  ? LEARN_INPUT
+  : {name:"Thủ đoạn mới đã xác nhận", amount:readForm().amount||"", content:"Chuyển tiền theo tin nhắn"};
+ var res=learnCase(msg,acc,extra);
+ renderBlack();
  function pc(x){return (x*100).toFixed(1).replace(".",",")+"%";}
  var head = res.fallback
   ? "Không trích được cụm dấu hiệu riêng, đã lưu toàn bộ tin nhắn làm mẫu tương tự + đưa tài khoản vào danh sách đen."
