@@ -94,7 +94,13 @@ textarea{resize:vertical}
 .card h2{margin:0 0 12px;font-size:17px}
 .card label{color:#94a3b8}
 .card input,.card textarea{background:#0b1526;border-color:#2b4066;color:#e2e8f0}
-.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #1e3357;font-size:14.5px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #1e3357;font-size:14.5px;position:relative;align-items:center}
+.row-menu{border:0;background:transparent;color:#94a3b8;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px;flex:none}
+.row-menu:hover{background:#1e3357;color:#e2e8f0}
+.row-pop{display:none;position:absolute;right:0;top:100%;z-index:5;background:#16263f;border:1px solid #2b4066;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);padding:4px}
+.row-pop.show{display:block}
+.row-pop button{border:0;background:transparent;color:#fca5a5;font-size:13.5px;padding:8px 10px;cursor:pointer;border-radius:6px;white-space:nowrap}
+.row-pop button:hover{background:#7f1d1d;color:#fff}
 .row small{color:#94a3b8;text-align:right}
 .inline{display:flex;gap:8px;margin-top:12px}.inline input{flex:1}
 .inline button,.card .big{width:auto;padding:11px 18px;margin-top:0}
@@ -199,7 +205,7 @@ footer{text-align:center;color:#64748b;font-size:12.5px;padding:14px}
   </div>
   <div class="card"><h2>Danh sách đen — chặn cứng</h2>
    <div id="blackList"></div>
-   <div class="inline"><input type="text" id="bAccount" placeholder="Số tài khoản"><button class="big red" id="btnAddBlack">Thêm</button></div>
+   <div class="inline"><input type="text" id="bAccount" placeholder="Số tài khoản"><input type="text" id="bName" placeholder="Mô tả (VD: TÀI KHOẢN NHẬN TIỀN LỪA ĐẢO)"><button class="big red" id="btnAddBlack">Thêm</button></div>
   </div>
   <div class="card"><h2>Kiểm thử 60 ca</h2>
    <button class="big blue" id="btnTest">Chạy kiểm thử</button>
@@ -914,13 +920,21 @@ $("supClear").onclick=function(){fillForm({account:"",name:"",beneficiaryType:"n
 /* ----- Chuyên viên: nạp ca / danh sách đen / kiểm thử ----- */
 function status(t){$("specStatus").textContent=t;}
 function renderBlack(){
- $("blackList").innerHTML=STATE.blacklist.map(function(b){
-  return '<div class="row"><span>'+esc(b.account)+'</span><small>'+esc(b.name)+'</small></div>';}).join("");
+ $("blackList").innerHTML=STATE.blacklist.map(function(b,i){
+  return '<div class="row"><span>'+esc(b.account)+'</span><small>'+esc(b.name)+'</small><button class="row-menu" data-i="'+i+'" title="Tùy chọn">\u22EF</button><span class="row-pop"><button data-del="'+i+'">Xóa tài khoản này</button></span></div>';}).join("");
 }
+$("blackList").onclick=function(e){
+ var m=e.target.closest(".row-menu");
+ if(m){var pop=m.parentNode.querySelector(".row-pop");var wasOpen=pop.classList.contains("show");document.querySelectorAll(".row-pop.show").forEach(function(x){x.classList.remove("show")});if(!wasOpen)pop.classList.add("show");return;}
+ var d=e.target.closest("[data-del]");
+ if(d){var i=+d.getAttribute("data-del");var acc=STATE.blacklist[i].account;STATE.blacklist.splice(i,1);renderBlack();status("Đã xóa "+acc+" khỏi danh sách đen — phía Khách hàng áp dụng ngay.");}
+};
+document.addEventListener("click",function(e){if(!e.target.closest(".row-menu")&&!e.target.closest(".row-pop")){document.querySelectorAll(".row-pop.show").forEach(function(x){x.classList.remove("show")});}});
 $("btnAddBlack").onclick=function(){
  var acc=$("bAccount").value.trim();if(!acc)return;
- if(!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:"Chuyên viên thêm",source:"Chuyên viên ngân hàng",until:"31/12/2027"});
- $("bAccount").value="";renderBlack();
+ var nm=$("bName").value.trim()||"Chuyên viên thêm";
+ if(!isBlacklisted(acc))STATE.blacklist.push({account:acc,name:nm,source:"Chuyên viên ngân hàng",until:"31/12/2027"});
+ $("bAccount").value="";$("bName").value="";renderBlack();
  status("Đã thêm "+acc+" vào danh sách đen — phía Khách hàng áp dụng ngay.");
 };
 $("btnLearn").onclick=function(){
