@@ -639,10 +639,10 @@ function highlightMessage(text) {
    tương tự + đưa tài khoản vào danh sách đen, không bao giờ bỏ ca đã xác nhận. */
 function learnCase(msg, acc, extra){
  var lc = extra
-  ? {account:acc, name:extra.name||"Thủ đoạn mới đã xác nhận", beneficiaryType:"new",
+  ? {account:acc, name:(extra.name===undefined||extra.name===null)?"":extra.name, beneficiaryType:"new",
      amount:(extra.amount===undefined||extra.amount===null)?"":extra.amount,
      content:extra.content||"Chuyển tiền theo tin nhắn", message:msg, strangerContact:true}
-  : {account:acc, name:"Thủ đoạn mới đã xác nhận", beneficiaryType:"new", amount:"",
+  : {account:acc, name:"", beneficiaryType:"new", amount:"",
      content:"Chuyển tiền theo tin nhắn", message:msg, strangerContact:true};
  STATE.lastLearnedCase = lc;
  var norm=normalizeText(msg);
@@ -796,7 +796,7 @@ $("btnLearn").onclick=function(){
  var msg=$("cMessage").value, acc=$("cAccount").value.trim();
  var extra=(msg===LEARN_INPUT.message && acc===LEARN_INPUT.account)
   ? LEARN_INPUT
-  : {name:"Thủ đoạn mới đã xác nhận", amount:readForm().amount||"", content:"Chuyển tiền theo tin nhắn"};
+  : {name:"", amount:"", content:"Chuyển tiền theo tin nhắn"};
  var res=learnCase(msg,acc,extra);
  renderBlack();
  function pc(x){return (x*100).toFixed(1).replace(".",",")+"%";}
